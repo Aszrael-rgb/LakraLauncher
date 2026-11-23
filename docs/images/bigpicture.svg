@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" role="img" aria-label="Modo Big Picture">
+  <defs>
+    <pattern id="brick" width="86" height="68" patternUnits="userSpaceOnUse">
+      <rect width="86" height="68" fill="#14110B"/>
+      <rect x="1.5" y="1.5" width="83" height="31" rx="2" fill="#2A2712"/>
+      <rect x="-41.5" y="35.5" width="83" height="31" rx="2" fill="#35321A"/>
+      <rect x="44.5" y="35.5" width="83" height="31" rx="2" fill="#262310"/>
+    </pattern>
+    <radialGradient id="lamp" cx="60%" cy="-5%" r="80%"><stop offset="0" stop-color="#C8C25A" stop-opacity=".5"/><stop offset="1" stop-color="#C8C25A" stop-opacity="0"/></radialGradient>
+    <radialGradient id="vg" cx="50%" cy="50%" r="75%"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".7"/></radialGradient>
+    <linearGradient id="cream" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF8DA"/><stop offset="1" stop-color="#B9A96A"/></linearGradient>
+    <filter id="sh"><feDropShadow dx="4" dy="8" stdDeviation="6" flood-opacity=".6"/></filter>
+  </defs>
+  <style>
+    .t{font-family:Impact,'Arial Black',sans-serif}
+    .m{font-family:'Ink Free','Segoe Print',cursive;font-weight:700}
+    .l{font-family:'Courier New',monospace;font-weight:700}
+  </style>
+  <rect width="1200" height="640" fill="url(#brick)"/>
+  <rect width="1200" height="640" fill="url(#lamp)"/>
+  <rect width="1200" height="640" fill="url(#vg)"/>
+
+  <!-- barra superior -->
+  <g transform="translate(40 26) rotate(-1.5)"><rect width="230" height="42" fill="#1B1916"/><text x="115" y="32" text-anchor="middle" class="t" font-size="26" letter-spacing="3" fill="#fff">BIG PICTURE</text></g>
+  <g class="t" font-size="18" letter-spacing="1">
+    <rect x="300" y="26" width="132" height="34" fill="#FFD100" stroke="#14110B" stroke-width="2" transform="rotate(-2 366 43)"/><text x="366" y="50" text-anchor="middle" fill="#14110B">Biblioteca</text>
+    <rect x="448" y="26" width="116" height="34" fill="none" stroke="#B9B28A" stroke-width="2"/><text x="506" y="50" text-anchor="middle" fill="#B9B28A">Favoritos</text>
+  </g>
+  <g transform="translate(1100 28) rotate(3)"><rect width="76" height="38" fill="#FFD100" stroke="#14110B" stroke-width="3"/><text x="38" y="28" text-anchor="middle" class="t" font-size="22" fill="#14110B">21:45</text></g>
+
+  <!-- carrusel -->
+  <g filter="url(#sh)">
+    <g transform="translate(70 170) rotate(-12) scale(.78)" opacity=".55"><rect width="200" height="290" fill="#fff"/><rect x="9" y="9" width="182" height="272" fill="#7C8590"/></g>
+    <g transform="translate(250 150) rotate(-6) scale(.88)" opacity=".75"><rect width="200" height="290" fill="#fff"/><rect x="9" y="9" width="182" height="272" fill="#5B6B7F"/></g>
+    <g transform="translate(960 150) rotate(6) scale(.88)" opacity=".75"><rect width="200" height="290" fill="#fff"/><rect x="9" y="9" width="182" height="272" fill="#6B5B7F"/></g>
+    <g transform="translate(1100 170) rotate(12) scale(.78)" opacity=".55"><rect width="200" height="290" fill="#fff"/><rect x="9" y="9" width="182" height="272" fill="#7F6B5B"/></g>
+    <g transform="translate(470 100)">
+      <rect width="260" height="376" fill="#fff"/>
+      <rect x="11" y="11" width="238" height="354" fill="#2B7A4B"/>
+      <text x="130" y="240" text-anchor="middle" class="t" font-size="120" fill="#fff" opacity=".9">F</text>
+      <rect x="86" y="-14" width="88" height="24" fill="#E9D56B" opacity=".92" transform="rotate(-4 130 0)"/>
+      <path d="M -14 -14 Q 130 -24 274 -12 Q 284 190 272 392 Q 130 402 -12 390 Q -22 190 -14 -14" fill="none" stroke="#3FA34D" stroke-width="7" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <!-- información -->
+  <text x="600" y="530" text-anchor="middle" class="t" font-size="46" letter-spacing="3" fill="#F1E9C9" stroke="#0E0C08" stroke-width="12" stroke-linejoin="round" paint-order="stroke">FIFA 15</text>
+  <text x="600" y="562" text-anchor="middle" class="m" font-size="22" fill="#F28C28">Deportes · Fútbol</text>
+  <g transform="translate(530 566)"><rect width="140" height="40" fill="#CE1126" stroke="#14110B" stroke-width="3" transform="rotate(-2 70 20)"/><text x="70" y="29" text-anchor="middle" class="t" font-size="22" letter-spacing="3" fill="#fff">▶ JUGAR</text></g>
+
+  <!-- pie -->
+  <rect y="612" width="1200" height="28" fill="#1B1916"/>
+  <g class="l" font-size="13" fill="#fff" transform="translate(40 631)">
+    <circle cx="0" cy="-4" r="9" fill="#3FA34D" stroke="#fff" stroke-width="2"/><text x="-4" y="0" class="t" font-size="11">A</text><text x="16" y="0">Jugar</text>
+    <circle cx="110" cy="-4" r="9" fill="#CE1126" stroke="#fff" stroke-width="2"/><text x="106" y="0" class="t" font-size="11">B</text><text x="126" y="0">Salir de Big Picture</text>
+    <circle cx="310" cy="-4" r="9" fill="#2F6FD6" stroke="#fff" stroke-width="2"/><text x="306" y="0" class="t" font-size="11">X</text><text x="326" y="0">Buscar</text>
+    <text x="420" y="0">[LB/RB] Saltar 5</text><text x="580" y="0">[↑ ↓] Favoritos</text>
+  </g>
+</svg>

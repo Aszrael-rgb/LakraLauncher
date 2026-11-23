@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" width="1200" height="520" role="img" aria-label="Arquitectura de Lakra Launcher">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#F28C28"/></marker>
+    <filter id="sh"><feDropShadow dx="3" dy="4" stdDeviation="3" flood-opacity=".5"/></filter>
+  </defs>
+  <style>
+    .t{font-family:Impact,'Arial Black',sans-serif}
+    .l{font-family:'Courier New',monospace;font-weight:700}
+    .box{fill:#EFE8D6;stroke:#1B1916;stroke-width:3}
+    .dark{fill:#1B1916;stroke:#F1E9C9;stroke-width:3}
+    .tag{font-family:'Courier New',monospace;font-weight:700;font-size:15px;fill:#1B1916}
+    .arrow{stroke:#F28C28;stroke-width:3.5;fill:none;marker-end:url(#arrow)}
+  </style>
+  <rect width="1200" height="520" fill="#14110B"/>
+  <text x="600" y="48" text-anchor="middle" class="t" font-size="34" letter-spacing="3" fill="#F1E9C9">CÓMO ESTÁ ARMADO</text>
+
+  <!-- Flutter -->
+  <g filter="url(#sh)">
+    <rect x="40" y="90" width="600" height="360" class="box"/>
+    <rect x="40" y="90" width="600" height="46" fill="#1B1916"/>
+    <text x="340" y="123" text-anchor="middle" class="t" font-size="26" letter-spacing="2" fill="#FFD100">APP FLUTTER · lib/</text>
+  </g>
+  <g>
+    <rect x="66" y="160" width="270" height="124" fill="#fff" stroke="#1B1916" stroke-width="2.5"/>
+    <text x="82" y="188" class="t" font-size="20" fill="#CE1126">widgets/</text>
+    <text x="82" y="212" class="tag">muro de carteles · persiana</text>
+    <text x="82" y="232" class="tag">cabecera · ficha · Big Picture</text>
+    <text x="82" y="252" class="tag">tienda de la esquina · ajustes</text>
+    <rect x="344" y="160" width="270" height="124" fill="#fff" stroke="#1B1916" stroke-width="2.5"/>
+    <text x="360" y="188" class="t" font-size="20" fill="#CE1126">providers/ (Riverpod)</text>
+    <text x="360" y="212" class="tag">biblioteca · búsqueda · filtros</text>
+    <text x="360" y="232" class="tag">ajustes · modo Escritorio / Big Pic.</text>
+    <rect x="66" y="302" width="548" height="124" fill="#fff" stroke="#1B1916" stroke-width="2.5"/>
+    <text x="82" y="330" class="t" font-size="20" fill="#CE1126">services/</text>
+    <text x="82" y="354" class="tag">game_scanner  → Steam · Epic · EA · GOG · Battle.net · Rockstar</text>
+    <text x="82" y="374" class="tag">game_launcher · manual_game_store · game_presentation_store</text>
+    <text x="82" y="394" class="tag">steam_metadata_service · catalog_source · gamepad_input</text>
+    <text x="82" y="414" class="tag">launcher_settings_store · windows_startup_service</text>
+  </g>
+
+  <!-- Nativo -->
+  <g filter="url(#sh)">
+    <rect x="720" y="90" width="440" height="150" class="dark"/>
+    <text x="940" y="124" text-anchor="middle" class="t" font-size="24" letter-spacing="2" fill="#FFD100">WINDOWS RUNNER · C++</text>
+    <text x="745" y="156" class="l" font-size="14" fill="#F1E9C9">Sondea el mando (XInput) cada frame</text>
+    <text x="745" y="178" class="l" font-size="14" fill="#F1E9C9">LB+RB = mostrar · Start+Back 1 s = Big Picture</text>
+    <text x="745" y="200" class="l" font-size="14" fill="#F1E9C9">UAC: requireAdministrator</text>
+    <text x="745" y="222" class="l" font-size="14" fill="#F1E9C9">Canal: lakra_launcher/gamepad</text>
+  </g>
+
+  <!-- Externo -->
+  <g filter="url(#sh)">
+    <rect x="720" y="290" width="210" height="160" class="box"/>
+    <text x="825" y="322" text-anchor="middle" class="t" font-size="20" fill="#1B1916">TIENDAS LOCALES</text>
+    <text x="736" y="350" class="tag">manifiestos ACF/JSON</text>
+    <text x="736" y="372" class="tag">registro de Windows</text>
+    <text x="736" y="394" class="tag">protocolos steam:// y</text>
+    <text x="736" y="414" class="tag">com.epicgames://</text>
+    <rect x="950" y="290" width="210" height="160" class="box"/>
+    <text x="1055" y="322" text-anchor="middle" class="t" font-size="20" fill="#1B1916">CATÁLOGOS WEB</text>
+    <text x="966" y="350" class="tag">Steam Store (público)</text>
+    <text x="966" y="372" class="tag">Feed JSON propio</text>
+    <text x="966" y="394" class="tag">solo HTTPS · solo</text>
+    <text x="966" y="414" class="tag">títulos y portadas</text>
+  </g>
+
+  <path class="arrow" d="M 640 170 L 716 170"/>
+  <path class="arrow" d="M 640 360 L 716 360"/>
+  <path class="arrow" d="M 640 400 C 700 480 1000 500 1055 454"/>
+  <text x="600" y="500" text-anchor="middle" class="l" font-size="14" fill="#B9B28A">backend/ (FastAPI, SQLite) es un servicio local opcional · aún no está conectado a la app</text>
+</svg>
