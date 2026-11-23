@@ -15,7 +15,8 @@ class SteamGameMetadata {
 }
 
 class SteamMetadataService {
-  SteamMetadataService({http.Client? client}) : _client = client ?? http.Client();
+  SteamMetadataService({http.Client? client})
+    : _client = client ?? http.Client();
 
   static final Uri _searchEndpoint = Uri.https(
     'store.steampowered.com',
@@ -65,14 +66,14 @@ class SteamMetadataService {
   }
 
   Future<Uri?> _fetchAppDetails(int appId) async {
-    final uri = Uri.https(
-      'store.steampowered.com',
-      '/api/appdetails',
-      {'appids': '$appId', 'l': 'spanish', 'cc': 'ES'},
-    );
-    final response = await _client.get(uri).timeout(
-      const Duration(seconds: 15),
-    );
+    final uri = Uri.https('store.steampowered.com', '/api/appdetails', {
+      'appids': '$appId',
+      'l': 'spanish',
+      'cc': 'ES',
+    });
+    final response = await _client
+        .get(uri)
+        .timeout(const Duration(seconds: 15));
     if (response.statusCode != 200) {
       throw http.ClientException(
         'Los detalles de Steam respondieron ${response.statusCode}',

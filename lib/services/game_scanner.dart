@@ -19,42 +19,30 @@ class GameScanner {
     for (final game in await _scanEpic()) {
       gamesById[game.id] = game;
     }
-    for (final game in await _scanRegistryGames(
-      GamePlatform.ea,
-      const [
-        r'HKLM\SOFTWARE\EA Games',
-        r'HKLM\SOFTWARE\WOW6432Node\EA Games',
-        r'HKLM\SOFTWARE\Origin Games',
-        r'HKLM\SOFTWARE\WOW6432Node\Origin Games',
-      ],
-    )) {
+    for (final game in await _scanRegistryGames(GamePlatform.ea, const [
+      r'HKLM\SOFTWARE\EA Games',
+      r'HKLM\SOFTWARE\WOW6432Node\EA Games',
+      r'HKLM\SOFTWARE\Origin Games',
+      r'HKLM\SOFTWARE\WOW6432Node\Origin Games',
+    ])) {
       gamesById[game.id] = game;
     }
-    for (final game in await _scanRegistryGames(
-      GamePlatform.gog,
-      const [
-        r'HKLM\SOFTWARE\GOG.com\Games',
-        r'HKLM\SOFTWARE\WOW6432Node\GOG.com\Games',
-      ],
-    )) {
+    for (final game in await _scanRegistryGames(GamePlatform.gog, const [
+      r'HKLM\SOFTWARE\GOG.com\Games',
+      r'HKLM\SOFTWARE\WOW6432Node\GOG.com\Games',
+    ])) {
       gamesById[game.id] = game;
     }
-    for (final game in await _scanRegistryGames(
-      GamePlatform.battleNet,
-      const [
-        r'HKLM\SOFTWARE\Blizzard Entertainment',
-        r'HKLM\SOFTWARE\WOW6432Node\Blizzard Entertainment',
-      ],
-    )) {
+    for (final game in await _scanRegistryGames(GamePlatform.battleNet, const [
+      r'HKLM\SOFTWARE\Blizzard Entertainment',
+      r'HKLM\SOFTWARE\WOW6432Node\Blizzard Entertainment',
+    ])) {
       gamesById[game.id] = game;
     }
-    for (final game in await _scanRegistryGames(
-      GamePlatform.rockstar,
-      const [
-        r'HKLM\SOFTWARE\Rockstar Games',
-        r'HKLM\SOFTWARE\WOW6432Node\Rockstar Games',
-      ],
-    )) {
+    for (final game in await _scanRegistryGames(GamePlatform.rockstar, const [
+      r'HKLM\SOFTWARE\Rockstar Games',
+      r'HKLM\SOFTWARE\WOW6432Node\Rockstar Games',
+    ])) {
       gamesById[game.id] = game;
     }
     for (final game in await _scanCustom()) {
@@ -226,11 +214,11 @@ class GameScanner {
     for (final root in registryRoots) {
       late final ProcessResult result;
       try {
-        result = await Process.run(
-          'reg.exe',
-          ['query', root, '/s'],
-          runInShell: false,
-        );
+        result = await Process.run('reg.exe', [
+          'query',
+          root,
+          '/s',
+        ], runInShell: false);
       } on ProcessException {
         continue;
       }
@@ -249,12 +237,12 @@ class GameScanner {
         if (_isRegistryContainer(name)) continue;
         final installPath = _expandEnvironmentVariables(
           _registryValue(values, const [
-          'path',
-          'Install Dir',
-          'InstallDir',
-          'InstallPath',
-          'InstallLocation',
-          'InstallFolder',
+            'path',
+            'Install Dir',
+            'InstallDir',
+            'InstallPath',
+            'InstallLocation',
+            'InstallFolder',
           ]),
         );
         final executableValue = _registryValue(values, const [
@@ -405,14 +393,19 @@ class GameScanner {
     ).hasMatch(file)) {
       return -1;
     }
-    final normalizedName = name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+    final normalizedName = name.toLowerCase().replaceAll(
+      RegExp(r'[^a-z0-9]'),
+      '',
+    );
     final normalizedFile = file.replaceAll(RegExp(r'[^a-z0-9]'), '');
     if (normalizedName.isNotEmpty && normalizedFile.contains(normalizedName)) {
       return 3;
     }
     final productKey = registryKey.split(r'\').last.toLowerCase();
     if (productKey.length >= 2 &&
-        normalizedFile.contains(productKey.replaceAll(RegExp(r'[^a-z0-9]'), ''))) {
+        normalizedFile.contains(
+          productKey.replaceAll(RegExp(r'[^a-z0-9]'), ''),
+        )) {
       return 2;
     }
     return 1;

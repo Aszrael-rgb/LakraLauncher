@@ -1,6 +1,11 @@
 #include "flutter_window.h"
 
 #include <optional>
+#include <string>
+#include <variant>
+
+#include <flutter/method_channel.h>
+#include <flutter/standard_method_codec.h>
 
 #include "flutter/generated_plugin_registrant.h"
 
@@ -51,12 +56,36 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  if (message == kShowLauncherFromGamepadMessage && flutter_controller_) {
+    flutter::MethodChannel<> gamepad_channel(
+        flutter_controller_->engine()->messenger(),
+        "lakra_launcher/gamepad",
+        &flutter::StandardMethodCodec::GetInstance());
+    gamepad_channel.InvokeMethod("showLauncher", nullptr);
+    return 0;
+  }
+  if (message == kGamepadInputMessage && flutter_controller_) {
+    static constexpr const char* actions[] = {
+        "up", "down", "left", "right", "accept", "back", "leftShoulder",
+        "rightShoulder", "keyboard", "bigPicture"};
+    if (wparam > 9) return 0;
+    flutter::MethodChannel<flutter::EncodableValue> gamepad_channel(
+        flutter_controller_->engine()->messenger(), "lakra_launcher/gamepad",
+        &flutter::StandardMethodCodec::GetInstance());
+    gamepad_channel.InvokeMethod(
+        "gamepadInput",
+        std::make_unique<flutter::EncodableValue>(
+            std::string(actions[wparam])));
+    return 0;
+  }
+
   // Give Flutter, including plugins, an opportunity to handle window messages.
   std::optional<LRESULT> result;
   if (flutter_controller_) {
     result = flutter_controller_->HandleTopLevelWindowProc(
         hwnd, message, wparam, lparam);
   }
+
 
   if (result) {
     return *result;

@@ -50,15 +50,19 @@ final presentedGamesProvider = FutureProvider<List<Game>>((ref) async {
 });
 
 final searchQueryProvider = StateProvider<String>((ref) => '');
+final favoritesOnlyProvider = StateProvider<bool>((ref) => false);
 final selectedTagProvider = StateProvider<String>((ref) => 'All');
 
 final filteredGamesProvider = Provider<AsyncValue<List<Game>>>((ref) {
   final games = ref.watch(presentedGamesProvider);
   final query = ref.watch(searchQueryProvider).trim().toLowerCase();
   final selectedTag = ref.watch(selectedTagProvider).trim();
+  final favoritesOnly = ref.watch(favoritesOnlyProvider);
 
   return games.whenData((items) {
-    var filtered = items;
+    var filtered = favoritesOnly
+        ? items.where((game) => game.isFavorite).toList()
+        : items;
     if (selectedTag.isNotEmpty && selectedTag.toLowerCase() != 'all') {
       final normalizedTag = selectedTag.toLowerCase();
       filtered = items.where((game) {

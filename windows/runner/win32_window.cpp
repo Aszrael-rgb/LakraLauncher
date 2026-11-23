@@ -1,12 +1,30 @@
 #include "win32_window.h"
 
+#include <dwmapi.h>
 #include <flutter_windows.h>
 
 #include "resource.h"
 
 namespace {
 
+/// Window attribute that enables dark mode window decorations.
+///
+/// Redefined in case the developer's machine has a Windows SDK older than
+/// version 10.0.22000.0.
+/// See: https://docs.microsoft.com/windows/win32/api/dwmapi/ne-dwmapi-dwmwindowattribute
+#ifndef DWMWA_USE_IMMERSIVE_DARK_MODE
+#define DWMWA_USE_IMMERSIVE_DARK_MODE 20
+#endif
+
 constexpr const wchar_t kWindowClassName[] = L"FLUTTER_RUNNER_WIN32_WINDOW";
+
+/// Registry key for app theme preference.
+///
+/// A value of 0 indicates apps should use dark mode. A non-zero or missing
+/// value indicates apps should use light mode.
+constexpr const wchar_t kGetPreferredBrightnessRegKey[] =
+  L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize";
+constexpr const wchar_t kGetPreferredBrightnessRegValue[] = L"AppsUseLightTheme";
 
 // The number of Win32Window objects that currently exist.
 static int g_active_window_count = 0;
@@ -126,6 +144,22 @@ bool Win32Window::Create(const std::wstring& title,
     return false;
   }
 
+  UpdateTheme(window);
+
+  // Poll the system-wide XInput controller state while the launcher is hidden.
+  // Start + Back (Select/View) is exposed consistently by XInput-compatible pads.
+  constexpr wchar_t kXInputLibraries[][16] = {
+      L"xinput1_4.dll", L"xinput1_3.dll", L"xinput9_1_0.dll"};
+  for (const auto& library : kXInputLibraries) {
+    xinput_module_ = LoadLibraryW(library);
+    if (xinput_module_ != nullptr) break;
+  }
+  if (xinput_module_ != nullptr) {
+    xinput_get_state_ = reinterpret_cast<DWORD(WINAPI*)(DWORD, XINPUT_STATE*)>(
+        GetProcAddress(xinput_module_, "XInputGetState"));
+  }
+  SetTimer(window, 0x4C4B, 60, nullptr);
+
   return OnCreate();
 }
 
@@ -159,6 +193,13 @@ Win32Window::MessageHandler(HWND hwnd,
                             WPARAM const wparam,
                             LPARAM const lparam) noexcept {
   switch (message) {
+    case WM_TIMER:
+      if (wparam == 0x4C4B) {
+        PollGamepadShortcut(hwnd);
+        return 0;
+      }
+      break;
+
     case WM_DESTROY:
       window_handle_ = nullptr;
       Destroy();
@@ -193,6 +234,9 @@ Win32Window::MessageHandler(HWND hwnd,
       }
       return 0;
 
+    case WM_DWMCOLORIZATIONCOLORCHANGED:
+      UpdateTheme(hwnd);
+      return 0;
   }
 
   return DefWindowProc(window_handle_, message, wparam, lparam);
@@ -202,12 +246,124 @@ void Win32Window::Destroy() {
   OnDestroy();
 
   if (window_handle_) {
+    KillTimer(window_handle_, 0x4C4B);
     DestroyWindow(window_handle_);
     window_handle_ = nullptr;
+  }
+  if (xinput_module_ != nullptr) {
+    FreeLibrary(xinput_module_);
+    xinput_module_ = nullptr;
+    xinput_get_state_ = nullptr;
   }
   if (g_active_window_count == 0) {
     WindowClassRegistrar::GetInstance()->UnregisterWindowClass();
   }
+}
+
+void Win32Window::PollGamepadShortcut(HWND const window) {
+  if (xinput_get_state_ == nullptr) return;
+
+  bool chord_down = false;
+  bool connected = false;
+  XINPUT_STATE active_state{};
+  for (DWORD index = 0; index < XUSER_MAX_COUNT; ++index) {
+    XINPUT_STATE state{};
+    if (xinput_get_state_(index, &state) != ERROR_SUCCESS) continue;
+    if (!connected) {
+      active_state = state;
+      connected = true;
+    }
+    const WORD buttons = state.Gamepad.wButtons;
+    if ((buttons & (XINPUT_GAMEPAD_LEFT_SHOULDER |
+                    XINPUT_GAMEPAD_RIGHT_SHOULDER)) ==
+        (XINPUT_GAMEPAD_LEFT_SHOULDER | XINPUT_GAMEPAD_RIGHT_SHOULDER)) {
+      chord_down = true;
+      break;
+    }
+  }
+
+  if (chord_down && !gamepad_chord_down_ && !IsWindowVisible(window)) {
+    PostMessageW(window, kShowLauncherFromGamepadMessage, 0, 0);
+  }
+  gamepad_chord_down_ = chord_down;
+
+  const WORD buttons = connected ? active_state.Gamepad.wButtons : 0;
+  const bool a_down = (buttons & XINPUT_GAMEPAD_A) != 0;
+  const bool b_down = (buttons & XINPUT_GAMEPAD_B) != 0;
+  const bool x_down = (buttons & XINPUT_GAMEPAD_X) != 0;
+  const bool left_shoulder_down =
+      (buttons & XINPUT_GAMEPAD_LEFT_SHOULDER) != 0;
+  const bool right_shoulder_down =
+      (buttons & XINPUT_GAMEPAD_RIGHT_SHOULDER) != 0;
+  if (IsWindowVisible(window)) {
+    if (a_down && !gamepad_a_down_) {
+      PostMessageW(window, kGamepadInputMessage, 4, 0);
+    }
+    if (b_down && !gamepad_b_down_) {
+      PostMessageW(window, kGamepadInputMessage, 5, 0);
+    }
+    if (x_down && !gamepad_x_down_) {
+      PostMessageW(window, kGamepadInputMessage, 8, 0);
+    }
+    if (left_shoulder_down && !gamepad_left_shoulder_down_) {
+      PostMessageW(window, kGamepadInputMessage, 6, 0);
+    }
+    if (right_shoulder_down && !gamepad_right_shoulder_down_) {
+      PostMessageW(window, kGamepadInputMessage, 7, 0);
+    }
+
+    // Start + Back mantenidos 1 s alternan el modo Big Picture.
+    constexpr WORD kBigPictureChord =
+        XINPUT_GAMEPAD_START | XINPUT_GAMEPAD_BACK;
+    if ((buttons & kBigPictureChord) == kBigPictureChord) {
+      const DWORD held_now = GetTickCount();
+      if (gamepad_big_picture_since_ == 0) {
+        gamepad_big_picture_since_ = held_now;
+      } else if (!gamepad_big_picture_fired_ &&
+                 held_now - gamepad_big_picture_since_ >= 1000) {
+        PostMessageW(window, kGamepadInputMessage, 9, 0);
+        gamepad_big_picture_fired_ = true;
+      }
+    } else {
+      gamepad_big_picture_since_ = 0;
+      gamepad_big_picture_fired_ = false;
+    }
+
+    const auto& gamepad = active_state.Gamepad;
+    const SHORT deadzone = XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE;
+    const bool directions[] = {
+        (buttons & XINPUT_GAMEPAD_DPAD_UP) != 0 ||
+            gamepad.sThumbLY > deadzone,
+        (buttons & XINPUT_GAMEPAD_DPAD_DOWN) != 0 ||
+            gamepad.sThumbLY < -deadzone,
+        (buttons & XINPUT_GAMEPAD_DPAD_LEFT) != 0 ||
+            gamepad.sThumbLX < -deadzone,
+        (buttons & XINPUT_GAMEPAD_DPAD_RIGHT) != 0 ||
+            gamepad.sThumbLX > deadzone,
+    };
+    const DWORD now = GetTickCount();
+    for (int direction = 0; direction < 4; ++direction) {
+      if (!directions[direction]) {
+        gamepad_direction_down_[direction] = false;
+        continue;
+      }
+      if (!gamepad_direction_down_[direction] ||
+          now - gamepad_direction_ticks_[direction] >= 220) {
+        PostMessageW(window, kGamepadInputMessage, direction, 0);
+        gamepad_direction_down_[direction] = true;
+        gamepad_direction_ticks_[direction] = now;
+      }
+    }
+  } else {
+    for (int direction = 0; direction < 4; ++direction) {
+      gamepad_direction_down_[direction] = false;
+    }
+  }
+  gamepad_a_down_ = a_down;
+  gamepad_b_down_ = b_down;
+  gamepad_x_down_ = x_down;
+  gamepad_left_shoulder_down_ = left_shoulder_down;
+  gamepad_right_shoulder_down_ = right_shoulder_down;
 }
 
 Win32Window* Win32Window::GetThisFromHandle(HWND const window) noexcept {
@@ -247,4 +403,19 @@ bool Win32Window::OnCreate() {
 
 void Win32Window::OnDestroy() {
   // No-op; provided for subclasses.
+}
+
+void Win32Window::UpdateTheme(HWND const window) {
+  DWORD light_mode;
+  DWORD light_mode_size = sizeof(light_mode);
+  LSTATUS result = RegGetValue(HKEY_CURRENT_USER, kGetPreferredBrightnessRegKey,
+                               kGetPreferredBrightnessRegValue,
+                               RRF_RT_REG_DWORD, nullptr, &light_mode,
+                               &light_mode_size);
+
+  if (result == ERROR_SUCCESS) {
+    BOOL enable_dark_mode = light_mode == 0;
+    DwmSetWindowAttribute(window, DWMWA_USE_IMMERSIVE_DARK_MODE,
+                          &enable_dark_mode, sizeof(enable_dark_mode));
+  }
 }

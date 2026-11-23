@@ -3,9 +3,11 @@
 /build/
 /.flutter-plugins
 /.flutter-plugins-dependencies
+/.packages
 /pubspec.lock.backup
 *.freezed.dart
 *.g.dart
+coverage/
 
 # IDE
 .idea/
@@ -19,7 +21,43 @@
 /windows/flutter/generated_plugin_registrant.h
 /windows/flutter/generated_plugins.cmake
 
-# Logs and OS files
+# Backend (Python)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+/backend/build/
+/backend/dist/
+/backend/*.spec
+/backend/*.db
+/backend/*.db-journal
+/backend/*.sqlite*
+
+# Node
+node_modules/
+
+# Entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Archivos temporales y de vista previa
+/lakra_preview_*.png
+
+# Logs y archivos del sistema
 *.log
 .DS_Store
 Thumbs.db
+desktop.ini
+
+# Paquetes de entrega
+/dist/
+
+# Recursos retirados del diseño (ya no se empaquetan)
+/assets/images/mascots/
+
+# Scrapers de sitios de descargas: no se publican en el repositorio
+/backend/app/scrapers/

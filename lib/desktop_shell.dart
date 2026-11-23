@@ -1,106 +1,308 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hotkey_manager/hotkey_manager.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
+import 'models/launcher_settings.dart';
 import 'providers/launcher_settings_provider.dart';
-import 'widgets/launcher_home_page.dart';
+import 'providers/mode_provider.dart';
+import 'theme/lakra_colors.dart';
+import 'services/gamepad_input.dart';
+import 'services/intro_video_preloader.dart';
+import 'widgets/lakra_home_page.dart';
 
-class LakraBackgroundRuntime extends ConsumerStatefulWidget {
-  const LakraBackgroundRuntime({super.key});
+class LakraLauncherApp extends ConsumerStatefulWidget {
+  const LakraLauncherApp({super.key});
 
   @override
-  ConsumerState<LakraBackgroundRuntime> createState() =>
-      _LakraBackgroundRuntimeState();
+  ConsumerState<LakraLauncherApp> createState() => _LakraLauncherAppState();
 }
 
-class _LakraBackgroundRuntimeState extends ConsumerState<LakraBackgroundRuntime>
-    with TrayListener, WindowListener {
+class _LakraLauncherAppState extends ConsumerState<LakraLauncherApp>
+    with WindowListener, TrayListener {
+  final _homeKey = GlobalKey<LakraHomePageState>();
+  final _navigatorKey = GlobalKey<NavigatorState>();
+  HotKey? _registeredHotKey;
+  static const _gamepadChannel = MethodChannel('lakra_launcher/gamepad');
+
+  HotKey _hotKey({required bool fallback}) => HotKey(
+    key: PhysicalKeyboardKey.space,
+    modifiers: [HotKeyModifier.alt, if (fallback) HotKeyModifier.shift],
+    scope: HotKeyScope.system,
+  );
+
   @override
   void initState() {
     super.initState();
-    trayManager.addListener(this);
     windowManager.addListener(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      unawaited(_initializeRuntime());
+    trayManager.addListener(this);
+    _gamepadChannel.setMethodCallHandler((call) async {
+      if (call.method == 'showLauncher') await _showLauncher();
+      if (call.method == 'gamepadInput' && call.arguments is String) {
+        GamepadInput.dispatch(call.arguments as String);
+      }
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _initializeShell());
   }
 
-  Future<void> _initializeRuntime() async {
-    try {
-      await ref.read(launcherSettingsProvider.future);
-    } catch (error) {
-      debugPrint('No se pudieron cargar los ajustes de inicio: $error');
-    }
+  Future<void> _initializeShell() async {
     try {
       await trayManager.setIcon('windows/runner/resources/app_icon.ico');
       await trayManager.setToolTip('Lakra Launcher');
       await trayManager.setContextMenu(
         Menu(
-          items: [MenuItem(key: 'exit', label: 'Salir')],
+          items: [
+            MenuItem(key: 'show', label: 'Mostrar Lakra Launcher'),
+            MenuItem.separator(),
+            MenuItem(key: 'exit', label: 'Salir'),
+          ],
         ),
       );
     } catch (error) {
       debugPrint('No se pudo inicializar el icono de bandeja: $error');
     }
+
+    final primary = _hotKey(fallback: false);
+    try {
+      await hotKeyManager.register(
+        primary,
+        keyDownHandler: (_) => unawaited(_showLauncher()),
+      );
+      _registeredHotKey = primary;
+    } catch (error) {
+      debugPrint(
+        'Alt+Espacio no está disponible; intentando alternativa: $error',
+      );
+      final fallback = _hotKey(fallback: true);
+      try {
+        await hotKeyManager.register(
+          fallback,
+          keyDownHandler: (_) => unawaited(_showLauncher()),
+        );
+        _registeredHotKey = fallback;
+      } catch (fallbackError) {
+        debugPrint('No se pudo registrar el atajo alternativo: $fallbackError');
+      }
+    }
+  }
+
+  Future<void> _showLauncher() async {
+    final settings = await ref.read(launcherSettingsProvider.future);
+    if (settings.playIntroVideo) {
+      try {
+        await IntroVideoPreloader.instance.warmUp(
+          customVideoPath: settings.customIntroVideoPath,
+        );
+      } catch (error) {
+        debugPrint('No se pudo preparar el vídeo de introducción: $error');
+      }
+      _navigatorKey.currentState?.popUntil((route) => route.isFirst);
+      _homeKey.currentState?.showIntroVideo();
+    }
+    final bigPicture =
+        ref.read(launcherModeProvider) == LauncherMode.bigPicture;
+    await windowManager.setFullScreen(settings.fullScreen || bigPicture);
+    if (!settings.fullScreen && !bigPicture) {
+      await windowManager.setAlignment(Alignment.center);
+    }
+    await windowManager.show();
+    await windowManager.focus();
+    _homeKey.currentState?.focusSearch();
   }
 
   @override
-  void onTrayIconMouseDown() {
-    unawaited(_showWindow());
-  }
+  void onWindowBlur() => unawaited(windowManager.hide());
 
   @override
-  void onTrayIconRightMouseDown() {
-    unawaited(trayManager.popUpContextMenu());
-  }
+  void onWindowClose() => unawaited(windowManager.hide());
 
   @override
-  void onWindowClose() {
-    unawaited(windowManager.hide());
-  }
+  void onTrayIconMouseDown() => unawaited(_showLauncher());
+
+  @override
+  void onTrayIconRightMouseDown() => unawaited(trayManager.popUpContextMenu());
 
   @override
   void onTrayMenuItemClick(MenuItem menuItem) {
+    if (menuItem.key == 'show') unawaited(_showLauncher());
     if (menuItem.key == 'exit') unawaited(windowManager.destroy());
-  }
-
-  Future<void> _showWindow() async {
-    await windowManager.show();
-    await windowManager.focus();
   }
 
   @override
   void dispose() {
-    trayManager.removeListener(this);
     windowManager.removeListener(this);
+    trayManager.removeListener(this);
+    _gamepadChannel.setMethodCallHandler(null);
+    final hotKey = _registeredHotKey;
+    if (hotKey != null) unawaited(hotKeyManager.unregister(hotKey));
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'Lakra Launcher',
-    debugShowCheckedModeBanner: false,
-    theme: ThemeData(
-      brightness: Brightness.dark,
-      scaffoldBackgroundColor: const Color(0xFF070A12),
-      colorScheme: const ColorScheme.dark(
-        primary: Color(0xFF00F2FE),
-        secondary: Color(0xFFFFB703),
-        surface: Color(0xFF0C101D),
+  Widget build(BuildContext context) {
+    ref.listen(launcherSettingsProvider, (previous, next) {
+      next.whenData((settings) {
+        final previousSettings = previous?.valueOrNull;
+        if (settings.playIntroVideo &&
+            (previousSettings == null ||
+                !previousSettings.playIntroVideo ||
+                previousSettings.customIntroVideoPath !=
+                    settings.customIntroVideoPath)) {
+          unawaited(_warmIntroVideo(settings.customIntroVideoPath));
+        }
+      });
+    });
+
+    final settings =
+        ref.watch(launcherSettingsProvider).valueOrNull ??
+        LauncherSettings.defaults;
+
+    return MaterialApp(
+      title: 'Lakra Launcher',
+      navigatorKey: _navigatorKey,
+      debugShowCheckedModeBanner: false,
+      theme: _paperTheme(settings.accentColor),
+      builder: (context, child) => CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.escape): () =>
+              unawaited(windowManager.hide()),
+        },
+        child: child ?? const SizedBox.shrink(),
       ),
-      fontFamily: 'Segoe UI',
-      textSelectionTheme: const TextSelectionThemeData(
-        cursorColor: Color(0xFF00F2FE),
-        selectionColor: Color(0x6600F2FE),
+      home: LakraHomePage(key: _homeKey),
+    );
+  }
+
+  Future<void> _warmIntroVideo(String? customVideoPath) async {
+    try {
+      await IntroVideoPreloader.instance.warmUp(
+        customVideoPath: customVideoPath,
+      );
+    } catch (error) {
+      debugPrint('No se pudo precargar el vídeo de introducción: $error');
+    }
+  }
+}
+
+/// Tema claro "papel y calle": diálogos de papel con borde de tinta, botones
+/// planos con sombra dura y tipografía de cartel en los títulos.
+ThemeData _paperTheme(Color accent) {
+  const ink = LakraColors.ink;
+  final base =
+      ColorScheme.fromSeed(
+        seedColor: LakraColors.red,
+        brightness: Brightness.light,
+        surface: LakraColors.paper,
+      ).copyWith(
+        primary: ink,
+        onPrimary: Colors.white,
+        secondary: LakraColors.red,
+        onSurface: ink,
+        outline: ink,
+      );
+  return ThemeData(
+    useMaterial3: true,
+    brightness: Brightness.light,
+    colorScheme: base,
+    scaffoldBackgroundColor: Colors.transparent,
+    fontFamily: 'Segoe UI',
+    textSelectionTheme: const TextSelectionThemeData(
+      cursorColor: LakraColors.red,
+      selectionColor: Color(0x55FFD100),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: LakraColors.paper,
+      surfaceTintColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(
+        side: BorderSide(color: ink, width: 2.5),
+        borderRadius: BorderRadius.all(Radius.circular(4)),
       ),
-      snackBarTheme: const SnackBarThemeData(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: Color(0xFF161E31),
+      titleTextStyle: const TextStyle(
+        fontFamily: LakraFonts.poster,
+        fontSize: 24,
+        color: ink,
+        letterSpacing: 1,
       ),
     ),
-    home: const LauncherHomePage(),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: ink,
+        foregroundColor: Colors.white,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(2)),
+        ),
+        textStyle: const TextStyle(
+          fontFamily: LakraFonts.poster,
+          letterSpacing: 1,
+        ),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(foregroundColor: ink),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: ink,
+        side: const BorderSide(color: ink, width: 1.6),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(2)),
+        ),
+      ),
+    ),
+    iconButtonTheme: IconButtonThemeData(
+      style: IconButton.styleFrom(foregroundColor: ink),
+    ),
+    inputDecorationTheme: const InputDecorationTheme(
+      filled: true,
+      fillColor: Colors.white,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.zero,
+        borderSide: BorderSide(color: ink, width: 1.6),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.zero,
+        borderSide: BorderSide(color: ink, width: 1.6),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.zero,
+        borderSide: BorderSide(color: LakraColors.red, width: 2.2),
+      ),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: Colors.white,
+      selectedColor: LakraColors.yellow,
+      side: const BorderSide(color: ink, width: 1.4),
+      labelStyle: const TextStyle(color: ink, fontWeight: FontWeight.w700),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(2)),
+      ),
+    ),
+    snackBarTheme: const SnackBarThemeData(
+      backgroundColor: ink,
+      contentTextStyle: TextStyle(color: Colors.white),
+      behavior: SnackBarBehavior.floating,
+    ),
+    tooltipTheme: TooltipThemeData(
+      decoration: BoxDecoration(
+        color: ink,
+        borderRadius: BorderRadius.circular(2),
+      ),
+      textStyle: const TextStyle(
+        fontFamily: LakraFonts.label,
+        color: Colors.white,
+        fontSize: LakraText.caption,
+      ),
+    ),
+    listTileTheme: const ListTileThemeData(
+      selectedColor: LakraColors.red,
+      iconColor: ink,
+    ),
+    switchTheme: SwitchThemeData(
+      trackOutlineColor: const WidgetStatePropertyAll(ink),
+    ),
   );
 }

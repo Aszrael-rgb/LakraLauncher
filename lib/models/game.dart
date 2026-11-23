@@ -1,4 +1,13 @@
-enum GamePlatform { steam, epic, ea, gog, battleNet, rockstar, custom, emulator }
+enum GamePlatform {
+  steam,
+  epic,
+  ea,
+  gog,
+  battleNet,
+  rockstar,
+  custom,
+  emulator,
+}
 
 extension GamePlatformLabel on GamePlatform {
   String get label => switch (this) {

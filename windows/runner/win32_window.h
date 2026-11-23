@@ -2,11 +2,14 @@
 #define RUNNER_WIN32_WINDOW_H_
 
 #include <windows.h>
+#include <Xinput.h>
 
 #include <functional>
 #include <memory>
 #include <string>
 
+constexpr UINT kShowLauncherFromGamepadMessage = WM_APP + 0x4C4B;
+constexpr UINT kGamepadInputMessage = WM_APP + 0x4C4C;
 
 // A class abstraction for a high DPI-aware Win32 Window. Intended to be
 // inherited from by classes that wish to specialize with custom
@@ -88,6 +91,10 @@ class Win32Window {
   // Retrieves a class instance pointer for |window|
   static Win32Window* GetThisFromHandle(HWND const window) noexcept;
 
+  // Update the window frame's theme to match the system theme.
+  static void UpdateTheme(HWND const window);
+  void PollGamepadShortcut(HWND const window);
+
   bool quit_on_close_ = false;
 
   // window handle for top level window.
@@ -95,6 +102,18 @@ class Win32Window {
 
   // window handle for hosted content.
   HWND child_content_ = nullptr;
+  HMODULE xinput_module_ = nullptr;
+  DWORD(WINAPI* xinput_get_state_)(DWORD, XINPUT_STATE*) = nullptr;
+  bool gamepad_chord_down_ = false;
+  DWORD gamepad_big_picture_since_ = 0;
+  bool gamepad_big_picture_fired_ = false;
+  bool gamepad_a_down_ = false;
+  bool gamepad_b_down_ = false;
+  bool gamepad_x_down_ = false;
+  bool gamepad_left_shoulder_down_ = false;
+  bool gamepad_right_shoulder_down_ = false;
+  bool gamepad_direction_down_[4] = {};
+  DWORD gamepad_direction_ticks_[4] = {};
 };
 
 #endif  // RUNNER_WIN32_WINDOW_H_

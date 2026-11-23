@@ -51,12 +51,77 @@ class LauncherSettingsNotifier extends AsyncNotifier<LauncherSettings> {
     }
   }
 
+  Future<void> setAccentIndex(int index) async {
+    if (index < 0 || index >= launcherAccentOptions.length) return;
+    await _save((settings) => settings.copyWith(accentIndex: index));
+  }
+
+  Future<void> setViewMode(GameViewMode viewMode) async {
+    await _save((settings) => settings.copyWith(viewMode: viewMode));
+  }
+
   Future<void> setLaunchAtStartup(bool enabled) async {
     final settings = await future;
     if (Platform.isWindows) {
       ref.read(windowsStartupServiceProvider).setEnabled(enabled);
     }
     await _persist(settings.copyWith(launchAtStartup: enabled));
+  }
+
+  Future<void> setUrbanTheme(UrbanTheme theme) async {
+    await _save((settings) => settings.copyWith(urbanTheme: theme));
+  }
+
+  Future<void> setReduceMotion(bool enabled) async {
+    await _save((settings) => settings.copyWith(reduceMotion: enabled));
+  }
+
+  Future<void> setFullScreen(bool enabled) async {
+    await _save((settings) => settings.copyWith(fullScreen: enabled));
+  }
+
+  Future<void> setPlayIntroVideo(bool enabled) async {
+    await _save((settings) => settings.copyWith(playIntroVideo: enabled));
+  }
+
+  Future<void> setCustomIntroVideoPath(String path) async {
+    await _save((settings) => settings.copyWith(customIntroVideoPath: path));
+  }
+
+  Future<void> clearCustomIntroVideoPath() async {
+    await _save((settings) => settings.copyWith(clearCustomIntroVideo: true));
+  }
+
+  Future<void> setBackgroundImage(String sourcePath) async {
+    final settings = await future;
+    final store = ref.read(launcherSettingsStoreProvider);
+    final path = await store.importBackground(sourcePath);
+    await _persist(settings.copyWith(backgroundPath: path));
+  }
+
+  Future<void> updateBackgroundImage(String sourcePath) async {
+    final oldPath = (await future).backgroundPath;
+    await setBackgroundImage(sourcePath);
+    if (oldPath != null && oldPath != (await future).backgroundPath) {
+      await ref
+          .read(launcherSettingsStoreProvider)
+          .removeBackgroundFile(oldPath);
+    }
+  }
+
+  Future<void> clearBackgroundImage() async {
+    final settings = await future;
+    await _persist(settings.copyWith(clearBackground: true));
+    await ref
+        .read(launcherSettingsStoreProvider)
+        .removeBackgroundFile(settings.backgroundPath);
+  }
+
+  Future<void> _save(
+    LauncherSettings Function(LauncherSettings settings) update,
+  ) async {
+    final settings = await future;
+    await _persist(update(settings));
   }
 
   Future<void> _persist(LauncherSettings settings) async {
