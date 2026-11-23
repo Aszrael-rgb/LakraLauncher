@@ -115,10 +115,12 @@ class _LakraLauncherAppState extends ConsumerState<LakraLauncherApp>
   }
 
   @override
-  void onWindowBlur() => unawaited(windowManager.hide());
+  // Como cualquier programa, la ventana no se oculta al perder el foco.
+  void onWindowBlur() {}
 
   @override
-  void onWindowClose() => unawaited(windowManager.hide());
+  // La X cierra el programa, como en cualquier aplicación de Windows.
+  void onWindowClose() => unawaited(windowManager.destroy());
 
   @override
   void onTrayIconMouseDown() => unawaited(_showLauncher());
