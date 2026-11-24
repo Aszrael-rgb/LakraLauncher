@@ -182,6 +182,27 @@ class CornerCatalogBackend {
     _process = null;
     _token = null;
   }
+
+  Future<void> stop() async {
+    final process = _process;
+    _process = null;
+    _token = null;
+    if (process == null) return;
+    if (Platform.isWindows) {
+      try {
+        await Process.run('taskkill', [
+          '/PID',
+          '${process.pid}',
+          '/T',
+          '/F',
+        ]).timeout(const Duration(seconds: 8));
+      } catch (_) {
+        process.kill(ProcessSignal.sigterm);
+      }
+    } else {
+      process.kill(ProcessSignal.sigterm);
+    }
+  }
 }
 
 class LocalCatalogSource implements CatalogSource {

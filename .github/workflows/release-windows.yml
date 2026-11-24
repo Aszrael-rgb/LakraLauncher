@@ -1,0 +1,94 @@
+name: Build and publish Windows release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  release-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Check out release source
+        uses: actions/checkout@v6
+
+      - name: Read version from tag
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $tag = $env:GITHUB_REF_NAME
+            if ($tag -notmatch '^v(?<version>\d+\.\d+\.\d+)$') {
+              throw "Expected a stable version tag such as v1.2.3; got $tag"
+            }
+            $version = $Matches.version
+          } else {
+            $pubspec = Get-Content pubspec.yaml -Raw
+            if ($pubspec -notmatch '(?m)^version:\s*(?<version>\d+\.\d+\.\d+)') {
+              throw 'Could not read the version from pubspec.yaml'
+            }
+            $version = $Matches.version
+          }
+          "APP_VERSION=$version" >> $env:GITHUB_ENV
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+
+      - name: Resolve Flutter dependencies
+        run: flutter pub get
+
+      - name: Build Flutter release
+        run: >-
+          flutter build windows --release
+          --build-name=$env:APP_VERSION
+          --build-number=$env:GITHUB_RUN_NUMBER
+          --dart-define=APP_VERSION=$env:APP_VERSION
+
+      - name: Build local catalog backend
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r backend/requirements.txt
+          python -m PyInstaller --clean --noconfirm backend/build/corner-catalog-api.spec
+          Copy-Item -LiteralPath 'dist/corner-catalog-api.exe' -Destination 'build/windows/x64/runner/Release/corner-catalog-api.exe' -Force
+
+      - name: Create Windows installer and checksum
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$env:APP_VERSION" installer/LakraLauncher.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
+          $installer = 'dist/LakraLauncher-Setup-x64.exe'
+          $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  LakraLauncher-Setup-x64.exe" | Set-Content -LiteralPath 'dist/LakraLauncher-Setup-x64.sha256' -Encoding ascii
+
+      - name: Publish GitHub release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          gh release create $env:GITHUB_REF_NAME `
+            dist/LakraLauncher-Setup-x64.exe `
+            dist/LakraLauncher-Setup-x64.sha256 `
+            --title "LakraLauncher $env:APP_VERSION" `
+            --draft `
+            --generate-notes
+          if ($LASTEXITCODE -ne 0) { throw "Creating the draft release failed with exit code $LASTEXITCODE" }
+          gh release edit $env:GITHUB_REF_NAME --draft=false
+          if ($LASTEXITCODE -ne 0) { throw "Publishing the release failed with exit code $LASTEXITCODE" }

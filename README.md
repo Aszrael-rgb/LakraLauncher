@@ -147,11 +147,11 @@ Solo se aceptan URLs **HTTPS sin credenciales**; las entradas que no cumplan se 
 
 ### Para usar el programa
 
-1. Descarga el `.zip` de la última versión (sección *Releases* del repositorio, si está publicada) o compílalo tú.
-2. **Descomprímelo entero** en una carpeta. No muevas el `.exe` solo: necesita `flutter_windows.dll`, las demás DLL y la carpeta `data`.
-3. Ejecuta `lakra_launcher.exe` y acepta el aviso de administrador.
-4. Se abre en una ventana normal. Para abrirlo con doble clic, ve a *Configuración → Crear acceso directo en el escritorio*, o ánclalo con clic derecho en su botón de la barra de tareas → *Anclar a la barra de tareas*.
-5. Si lo dejas en el inicio de Windows, arranca **minimizado** en la barra de tareas.
+1. Descarga `LakraLauncher-Setup-x64.exe` desde [Releases](https://github.com/Aszrael-rgb/LakraLauncher/releases).
+2. Ejecuta el instalador y sigue los pasos. La instalación es por usuario y no requiere permisos de administrador.
+3. LakraLauncher comprueba las releases estables al iniciar y ofrece descargar e instalar las nuevas versiones. También verifica el SHA-256 del instalador antes de ejecutarlo.
+
+Las releases se generan automáticamente al publicar una etiqueta de versión `vX.Y.Z` en GitHub. Por ejemplo, `v1.0.1` compila y publica el instalador para Windows x64.
 
 ### Fuentes
 
@@ -175,6 +175,8 @@ flutter analyze
 flutter test
 flutter build windows --release
 ```
+
+Para crear una release instalable, publica una etiqueta semántica (`v1.0.1`). El workflow de GitHub Actions compila Flutter y el backend local, crea el instalador y adjunta el checksum a la release.
 
 El ejecutable queda en `build\windows\x64\runner\Release\`.
 
