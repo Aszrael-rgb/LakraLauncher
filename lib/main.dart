@@ -25,7 +25,7 @@ Future<void> main() async {
     minimumSize: Size(900, 650),
     center: true,
     backgroundColor: Color(0xFF14110B),
-    alwaysOnTop: true,
+    alwaysOnTop: false,
     skipTaskbar: false,
     title: 'Lakra Launcher',
     titleBarStyle: TitleBarStyle.hidden,

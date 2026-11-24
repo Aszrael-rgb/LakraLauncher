@@ -26,6 +26,7 @@ import 'button_prompts.dart';
 import 'corner_store_screen.dart';
 import 'featured_door.dart';
 import 'urban/urban_backdrop.dart';
+import 'window_controls.dart';
 import 'lakra_common.dart';
 import 'main_layout.dart';
 import 'settings_dialog.dart';
@@ -805,16 +806,22 @@ class LakraHomePageState extends ConsumerState<LakraHomePage> {
                         ),
                       ),
                     if (bigPicture)
-                      Positioned.fill(
-                        child: BigPictureScreen(
-                          onExit: () =>
-                              unawaited(_setMode(LauncherMode.desktop)),
-                          onLaunch: (game) => unawaited(_launch(game)),
-                        ),
+                      Column(
+                        children: [
+                          const WindowTitleBar(),
+                          Expanded(
+                            child: BigPictureScreen(
+                              onExit: () =>
+                                  unawaited(_setMode(LauncherMode.desktop)),
+                              onLaunch: (game) => unawaited(_launch(game)),
+                            ),
+                          ),
+                        ],
                       )
                     else
                       Column(
                         children: [
+                          const WindowTitleBar(),
                           _buildTopBar(
                             allGames,
                             tags,

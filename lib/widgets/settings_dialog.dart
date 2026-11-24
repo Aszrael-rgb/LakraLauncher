@@ -88,6 +88,44 @@ class _SettingsDialogState extends ConsumerState<SettingsDialog> {
     }
   }
 
+  Future<void> _createDesktopShortcut() async {
+    if (!Platform.isWindows) return;
+    final exe = Platform.resolvedExecutable;
+    final script = r"""
+$ErrorActionPreference = 'Stop'
+$exe = $env:LAKRA_EXE
+$desktop = [Environment]::GetFolderPath('Desktop')
+$shell = New-Object -ComObject WScript.Shell
+$link = $shell.CreateShortcut((Join-Path $desktop 'Lakra Launcher.lnk'))
+$link.TargetPath = $exe
+$link.WorkingDirectory = Split-Path $exe
+$link.IconLocation = "$exe,0"
+$link.Description = 'Lakra Launcher'
+$link.Save()
+""";
+    try {
+      final result = await Process.run(
+        'powershell',
+        ['-NoProfile', '-NonInteractive', '-Command', script],
+        environment: {'LAKRA_EXE': exe},
+      );
+      if (!mounted) return;
+      final ok = result.exitCode == 0;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            ok
+                ? 'Acceso directo creado en el escritorio.'
+                : 'No se pudo crear el acceso directo.',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (error) {
+      _showError('No se pudo crear el acceso directo: $error');
+    }
+  }
+
   void _showError(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -339,6 +377,12 @@ class _SettingsDialogState extends ConsumerState<SettingsDialog> {
               onChanged: (enabled) => ref
                   .read(launcherSettingsProvider.notifier)
                   .setFullScreen(enabled),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: _createDesktopShortcut,
+              icon: const Icon(Icons.desktop_windows_outlined, size: 18),
+              label: const Text('Crear acceso directo en el escritorio'),
             ),
             const SizedBox(height: 12),
             const _SectionLabel('VISUALIZACIÓN DE JUEGOS'),
