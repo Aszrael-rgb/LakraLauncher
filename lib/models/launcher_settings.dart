@@ -2,17 +2,6 @@ import 'package:flutter/material.dart';
 
 enum GameViewMode { grid, list }
 
-/// Capa decorativa de arte urbano mostrada detrás de la interfaz.
-enum UrbanTheme {
-  none('Ninguno'),
-  colombia('Colombia · Fútbol'),
-  venezuela('Venezuela · Béisbol'),
-  both('Colombia y Venezuela');
-
-  const UrbanTheme(this.label);
-  final String label;
-}
-
 class AccentOption {
   const AccentOption(this.name, this.color);
 
@@ -39,7 +28,6 @@ class LauncherSettings {
     this.fullScreen = false,
     this.playIntroVideo = true,
     this.customIntroVideoPath,
-    this.urbanTheme = UrbanTheme.both,
     this.reduceMotion = false,
   });
 
@@ -52,7 +40,6 @@ class LauncherSettings {
   final bool fullScreen;
   final bool playIntroVideo;
   final String? customIntroVideoPath;
-  final UrbanTheme urbanTheme;
   final bool reduceMotion;
 
   Color get accentColor => launcherAccentOptions[accentIndex].color;
@@ -67,7 +54,6 @@ class LauncherSettings {
     bool? playIntroVideo,
     String? customIntroVideoPath,
     bool clearCustomIntroVideo = false,
-    UrbanTheme? urbanTheme,
     bool? reduceMotion,
   }) {
     return LauncherSettings(
@@ -82,7 +68,6 @@ class LauncherSettings {
       customIntroVideoPath: clearCustomIntroVideo
           ? null
           : customIntroVideoPath ?? this.customIntroVideoPath,
-      urbanTheme: urbanTheme ?? this.urbanTheme,
       reduceMotion: reduceMotion ?? this.reduceMotion,
     );
   }

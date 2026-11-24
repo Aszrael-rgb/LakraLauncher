@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/game.dart';
 import '../theme/lakra_colors.dart';
@@ -41,9 +42,14 @@ class FeaturedDoor extends StatelessWidget {
                 color: const Color(0xFF2D2E18),
                 boxShadow: const [
                   BoxShadow(
-                    color: Color(0x99000000),
-                    blurRadius: 24,
-                    offset: Offset(0, 10),
+                    color: Color(0xB3000000),
+                    blurRadius: 6,
+                    offset: Offset(-3, 6),
+                  ),
+                  BoxShadow(
+                    color: Color(0xCC000000),
+                    blurRadius: 42,
+                    offset: Offset(-16, 30),
                   ),
                 ],
               ),
@@ -92,113 +98,138 @@ class FeaturedDoor extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  _cover(),
+                  _Stagger(
+                    delayMs: 0,
+                    fromOffset: const Offset(0, -60),
+                    fromAngle: -0.25,
+                    fromScale: 0.7,
+                    child: _cover(),
+                  ),
                   const SizedBox(height: 20),
-                  StencilText(
-                    game.displayName.toUpperCase(),
-                    size: 40,
-                    maxLines: 2,
-                    align: TextAlign.center,
-                    color: _cream,
-                    outline: const Color(0xFF14110B),
+                  _Stagger(
+                    delayMs: 90,
+                    child: StencilText(
+                      game.displayName.toUpperCase(),
+                      size: 40,
+                      maxLines: 2,
+                      align: TextAlign.center,
+                      color: _cream,
+                      outline: const Color(0xFF14110B),
+                    ),
                   ),
                   const SizedBox(height: 4),
-                  Transform.rotate(
-                    angle: -0.04,
-                    child: Text(
-                      game.platform.label.toUpperCase(),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontFamily: LakraFonts.marker,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 26,
-                        color: _orange,
-                        shadows: [
-                          Shadow(color: Colors.black, offset: Offset(1.5, 2)),
-                        ],
+                  _Stagger(
+                    delayMs: 170,
+                    fromOffset: const Offset(-40, 0),
+                    child: Transform.rotate(
+                      angle: -0.04,
+                      child: Text(
+                        game.platform.label.toUpperCase(),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontFamily: LakraFonts.marker,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 26,
+                          color: _orange,
+                          shadows: [
+                            Shadow(
+                              color: Colors.black,
+                              offset: Offset(-1.5, 2.5),
+                              blurRadius: 2,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Text(
-                    _blurb(),
-                    maxLines: 4,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontFamily: LakraFonts.poster,
-                      fontSize: 18,
-                      height: 1.15,
-                      color: Colors.white,
-                      letterSpacing: 0.5,
+                  _Stagger(
+                    delayMs: 240,
+                    child: Text(
+                      _blurb(),
+                      maxLines: 4,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontFamily: LakraFonts.poster,
+                        fontSize: 18,
+                        height: 1.15,
+                        color: Colors.white,
+                        letterSpacing: 0.5,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 18),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: 12,
-                    runSpacing: 10,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      LiftOnHover(
-                        lift: 5,
-                        scale: 1.06,
-                        builder: (context, hovered, _) => GestureDetector(
-                          onTap: onPlay,
-                          behavior: HitTestBehavior.opaque,
-                          child: Semantics(
-                            button: true,
-                            label: 'Jugar',
-                            child: Sticker(
-                              fill: LakraColors.red,
-                              angle: hovered ? 0 : -0.04,
-                              radius: 5,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 22,
-                                vertical: 6,
-                              ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.play_arrow_rounded,
-                                    size: 28,
-                                    color: Colors.white,
-                                  ),
-                                  SizedBox(width: 4),
-                                  StencilText(
-                                    'JUGAR',
-                                    size: 26,
-                                    color: Colors.white,
-                                    letterSpacing: 2,
-                                  ),
-                                ],
+                  _Stagger(
+                    delayMs: 320,
+                    fromScale: 0.6,
+                    fromOffset: Offset.zero,
+                    child: Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 12,
+                      runSpacing: 10,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        LiftOnHover(
+                          lift: 5,
+                          scale: 1.06,
+                          builder: (context, hovered, _) => GestureDetector(
+                            onTap: onPlay,
+                            behavior: HitTestBehavior.opaque,
+                            child: Semantics(
+                              button: true,
+                              label: 'Jugar',
+                              child: Sticker(
+                                fill: LakraColors.red,
+                                angle: hovered ? 0 : -0.04,
+                                radius: 5,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 22,
+                                  vertical: 6,
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.play_arrow_rounded,
+                                      size: 28,
+                                      color: Colors.white,
+                                    ),
+                                    SizedBox(width: 4),
+                                    StencilText(
+                                      'JUGAR',
+                                      size: 26,
+                                      color: Colors.white,
+                                      letterSpacing: 2,
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                      StickerButton(
-                        tooltip: game.isFavorite
-                            ? 'Quitar de favoritos'
-                            : 'Marcar favorito',
-                        icon: game.isFavorite
-                            ? Icons.star_rounded
-                            : Icons.star_outline_rounded,
-                        onPressed: onToggleFavorite,
-                        fill: game.isFavorite
-                            ? LakraColors.yellow
-                            : Colors.white,
-                        angle: 0.1,
-                      ),
-                      StickerButton(
-                        tooltip: 'Ver la ficha completa',
-                        label: 'FICHA',
-                        onPressed: onDetails,
-                        fill: Colors.white,
-                        angle: -0.05,
-                      ),
-                    ],
+                        StickerButton(
+                          tooltip: game.isFavorite
+                              ? 'Quitar de favoritos'
+                              : 'Marcar favorito',
+                          icon: game.isFavorite
+                              ? Icons.star_rounded
+                              : Icons.star_outline_rounded,
+                          onPressed: onToggleFavorite,
+                          fill: game.isFavorite
+                              ? LakraColors.yellow
+                              : Colors.white,
+                          angle: 0.1,
+                        ),
+                        StickerButton(
+                          tooltip: 'Ver la ficha completa',
+                          label: 'FICHA',
+                          onPressed: onDetails,
+                          fill: Colors.white,
+                          angle: -0.05,
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -228,15 +259,7 @@ class FeaturedDoor extends StatelessWidget {
           Transform.rotate(
             angle: -0.035,
             child: DecoratedBox(
-              decoration: const BoxDecoration(
-                boxShadow: [
-                  BoxShadow(
-                    color: Color(0x99000000),
-                    blurRadius: 18,
-                    offset: Offset(5, 9),
-                  ),
-                ],
-              ),
+              decoration: const BoxDecoration(boxShadow: liftedShadow),
               child: ClipRect(
                 child: CustomPaint(
                   painter: PaperPainter(
@@ -353,4 +376,47 @@ class _ShutterPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Entrada escalonada de cada pieza de la persiana al cambiar de juego.
+class _Stagger extends ConsumerWidget {
+  const _Stagger({
+    required this.delayMs,
+    required this.child,
+    this.fromOffset = const Offset(0, 26),
+    this.fromAngle = 0,
+    this.fromScale = 1,
+  });
+
+  final int delayMs;
+  final Widget child;
+  final Offset fromOffset;
+  final double fromAngle;
+  final double fromScale;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(reduceMotionProvider)) return child;
+    const run = 520;
+    final total = run + delayMs;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: total),
+      curve: Interval(delayMs / total, 1, curve: Curves.easeOutBack),
+      child: child,
+      builder: (context, v, child) => Opacity(
+        opacity: v.clamp(0.0, 1.0),
+        child: Transform.translate(
+          offset: fromOffset * (1 - v),
+          child: Transform.rotate(
+            angle: fromAngle * (1 - v),
+            child: Transform.scale(
+              scale: fromScale + (1 - fromScale) * v,
+              child: child,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

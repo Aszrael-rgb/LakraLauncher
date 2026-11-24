@@ -17,7 +17,6 @@ import 'button_prompts.dart';
 import 'gamepad_keyboard.dart';
 import 'cover_art.dart';
 import 'paper_kit.dart';
-import 'urban/urban_backdrop.dart';
 
 /// Modo Big Picture: una galería de carteles a pantalla completa pensada para
 /// mando o TV. El juego enfocado se endereza y crece; el resto se inclina.
@@ -204,13 +203,8 @@ class _BigPictureScreenState extends ConsumerState<BigPictureScreen> {
           return Stack(
             fit: StackFit.expand,
             children: [
-              const CustomPaint(painter: WallPainter()),
+              const RepaintBoundary(child: CustomPaint(painter: WallPainter())),
               _ghostCover(current),
-              UrbanBackdrop(
-                theme: settings.urbanTheme,
-                accent: accent,
-                animate: !settings.reduceMotion,
-              ),
               Column(
                 children: [
                   _topBar(accent, games.length),
@@ -546,10 +540,10 @@ class _BigPoster extends StatelessWidget {
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withValues(
-                              alpha: 0.25 + 0.25 * focus,
+                              alpha: 0.35 + 0.35 * focus,
                             ),
-                            blurRadius: 12 + 14 * focus,
-                            offset: Offset(4 + 3 * focus, 8 + 6 * focus),
+                            blurRadius: 14 + 30 * focus,
+                            offset: Offset(-(4 + 10 * focus), 9 + 22 * focus),
                           ),
                         ],
                       ),
@@ -592,14 +586,12 @@ class _BigPoster extends StatelessWidget {
                         right: -12,
                         bottom: -12,
                         child: IgnorePointer(
-                          child: CustomPaint(
-                            painter: MarkerOutline(
-                              color: accent == Colors.white
-                                  ? LakraColors.red
-                                  : accent,
-                              seed: 'bp:${game.id}',
-                              width: 5,
-                            ),
+                          child: DrawnMarker(
+                            color: accent == Colors.white
+                                ? LakraColors.red
+                                : accent,
+                            seed: 'bp:${game.id}',
+                            width: 5,
                           ),
                         ),
                       ),

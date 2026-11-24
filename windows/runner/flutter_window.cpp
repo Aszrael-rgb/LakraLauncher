@@ -32,9 +32,8 @@ bool FlutterWindow::OnCreate() {
   RegisterPlugins(flutter_controller_->engine());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
-  flutter_controller_->engine()->SetNextFrameCallback([&]() {
-    ShowWindow(this->GetHandle(), SW_HIDE);
-  });
+  // La ventana se muestra desde Dart (window_manager) cuando está lista, como
+  // una aplicación normal: no se oculta tras el primer frame.
 
   // Flutter can complete the first frame before the "show window" callback is
   // registered. The following call ensures a frame is pending to ensure the

@@ -13,7 +13,6 @@ class LauncherSettingsStore {
   static const _fullScreenKey = 'settings_full_screen';
   static const _playIntroVideoKey = 'settings_play_intro_video';
   static const _customIntroVideoKey = 'settings_custom_intro_video_path';
-  static const _urbanThemeKey = 'settings_urban_theme';
   static const _reduceMotionKey = 'settings_reduce_motion';
   static const _supportedBackgroundExtensions = {'png', 'jpg', 'jpeg', 'webp'};
   static const _supportedVideoExtensions = {'mp4', 'mkv', 'avi', 'mov', 'webm'};
@@ -36,14 +35,7 @@ class LauncherSettingsStore {
     final backgroundPath = preferences.getString(_backgroundKey);
     final customIntroPath = preferences.getString(_customIntroVideoKey);
 
-    final storedUrban = preferences.getString(_urbanThemeKey);
-    final urbanTheme = UrbanTheme.values.firstWhere(
-      (theme) => theme.name == storedUrban,
-      orElse: () => UrbanTheme.both,
-    );
-
     return LauncherSettings(
-      urbanTheme: urbanTheme,
       reduceMotion: preferences.getBool(_reduceMotionKey) ?? false,
       accentIndex: accentIndex,
       backgroundPath:
@@ -70,7 +62,8 @@ class LauncherSettingsStore {
     await preferences.setBool(_startupKey, settings.launchAtStartup);
     await preferences.setBool(_fullScreenKey, settings.fullScreen);
     await preferences.setBool(_playIntroVideoKey, settings.playIntroVideo);
-    await preferences.setString(_urbanThemeKey, settings.urbanTheme.name);
+    // Se borra el ajuste de los murales retirados.
+    await preferences.remove('settings_urban_theme');
     await preferences.setBool(_reduceMotionKey, settings.reduceMotion);
     if (settings.backgroundPath == null) {
       await preferences.remove(_backgroundKey);

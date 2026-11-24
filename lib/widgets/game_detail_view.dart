@@ -94,15 +94,7 @@ class GameDetailView extends StatelessWidget {
           Transform.rotate(
             angle: -0.03,
             child: DecoratedBox(
-              decoration: const BoxDecoration(
-                boxShadow: [
-                  BoxShadow(
-                    color: Color(0x66000000),
-                    blurRadius: 18,
-                    offset: Offset(6, 10),
-                  ),
-                ],
-              ),
+              decoration: const BoxDecoration(boxShadow: liftedShadow),
               child: ClipRect(
                 child: CustomPaint(
                   painter: const PaperPainter(

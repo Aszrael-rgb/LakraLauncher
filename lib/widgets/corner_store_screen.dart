@@ -11,7 +11,6 @@ import '../theme/lakra_colors.dart';
 import '../theme/motion.dart';
 import 'gamepad_keyboard.dart';
 import 'paper_kit.dart';
-import 'urban/urban_backdrop.dart';
 
 /// "La tienda de la esquina": catálogo público con metadatos de juegos.
 ///
@@ -196,12 +195,6 @@ class _CornerStoreScreenState extends ConsumerState<CornerStoreScreen> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        if (settings != null)
-          UrbanBackdrop(
-            theme: settings.urbanTheme,
-            accent: accent,
-            animate: !settings.reduceMotion,
-          ),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -242,9 +235,14 @@ class _CornerStoreScreenState extends ConsumerState<CornerStoreScreen> {
                       border: Border.all(color: LakraColors.yellow, width: 3),
                       boxShadow: const [
                         BoxShadow(
-                          color: Color(0x66000000),
-                          offset: Offset(4, 5),
-                          blurRadius: 4,
+                          color: Color(0x99000000),
+                          offset: Offset(-2, 4),
+                          blurRadius: 3,
+                        ),
+                        BoxShadow(
+                          color: Color(0x73000000),
+                          offset: Offset(-8, 16),
+                          blurRadius: 22,
                         ),
                       ],
                     ),
@@ -429,15 +427,7 @@ class _CornerStoreScreenState extends ConsumerState<CornerStoreScreen> {
                   Positioned.fill(
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        boxShadow: lit
-                            ? const [
-                                BoxShadow(
-                                  color: Color(0x66000000),
-                                  blurRadius: 16,
-                                  offset: Offset(4, 9),
-                                ),
-                              ]
-                            : paperShadow,
+                        boxShadow: lit ? liftedShadow : paperShadow,
                       ),
                       child: ClipRect(
                         child: CustomPaint(
@@ -506,13 +496,11 @@ class _CornerStoreScreenState extends ConsumerState<CornerStoreScreen> {
                       right: -9,
                       bottom: -9,
                       child: IgnorePointer(
-                        child: CustomPaint(
-                          painter: MarkerOutline(
-                            color: accent == Colors.white
-                                ? LakraColors.red
-                                : accent,
-                            seed: 'store-sel:${item.id}',
-                          ),
+                        child: DrawnMarker(
+                          color: accent == Colors.white
+                              ? LakraColors.red
+                              : accent,
+                          seed: 'store-sel:${item.id}',
                         ),
                       ),
                     ),

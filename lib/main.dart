@@ -9,10 +9,12 @@ import 'package:window_manager/window_manager.dart';
 
 import 'desktop_shell.dart';
 import 'services/intro_video_preloader.dart';
+import 'services/launch_options.dart';
 import 'services/launcher_settings_store.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
+  LaunchOptions.startMinimized = args.contains(LaunchOptions.minimizedFlag);
   if (Platform.isWindows) {
     WindowsVideoPlayer.registerWith();
   }
@@ -34,7 +36,14 @@ Future<void> main() async {
     windowManager.waitUntilReadyToShow(options, () async {
       await windowManager.setBackgroundColor(const Color(0xFF14110B));
       await windowManager.setPreventClose(true);
-      await windowManager.hide();
+      // Se muestra como cualquier programa; si lo abrió el inicio automático
+      // de Windows, queda minimizado en la barra de tareas.
+      await windowManager.show();
+      if (LaunchOptions.startMinimized) {
+        await windowManager.minimize();
+      } else {
+        await windowManager.focus();
+      }
     }),
   );
 

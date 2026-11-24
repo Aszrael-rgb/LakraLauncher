@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/game.dart';
 
-/// Paleta "papel y calle": pared de cemento, papel de cartel, tinta y los
-/// colores de las banderas de Colombia y Venezuela como protagonistas.
+/// Paleta "papel y calle": pared de ladrillo, papel de cartel y tinta.
 abstract final class LakraColors {
   static const wall = Color(0xFFC9C3B6); // cemento
   static const paper = Color(0xFFEFE8D6); // papel de cartel

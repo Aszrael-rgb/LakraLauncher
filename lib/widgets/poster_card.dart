@@ -65,8 +65,9 @@ class PosterCard extends StatelessWidget {
         selected: selected,
         label: '${game.displayName}, ${game.platform.label}',
         child: LiftOnHover(
-          lift: 10,
-          scale: 1.06,
+          lift: 12,
+          scale: 1.07,
+          tilt: 0.16,
           builder: (context, hovered, _) {
             final lit = hovered || selected;
             return GestureDetector(
@@ -96,15 +97,7 @@ class PosterCard extends StatelessWidget {
       children: [
         DecoratedBox(
           decoration: BoxDecoration(
-            boxShadow: lit
-                ? const [
-                    BoxShadow(
-                      color: Color(0x66000000),
-                      blurRadius: 18,
-                      offset: Offset(5, 10),
-                    ),
-                  ]
-                : paperShadow,
+            boxShadow: lit ? liftedShadow : paperShadow,
           ),
           child: ClipRect(
             child: CustomPaint(
@@ -213,13 +206,11 @@ class PosterCard extends StatelessWidget {
             right: -10,
             bottom: -10,
             child: IgnorePointer(
-              child: CustomPaint(
-                painter: MarkerOutline(
-                  color: accentColor == Colors.white
-                      ? LakraColors.red
-                      : accentColor,
-                  seed: 'sel:${game.id}',
-                ),
+              child: DrawnMarker(
+                color: accentColor == Colors.white
+                    ? LakraColors.red
+                    : accentColor,
+                seed: 'sel:${game.id}',
               ),
             ),
           ),

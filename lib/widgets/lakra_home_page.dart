@@ -16,7 +16,6 @@ import 'gamepad_keyboard.dart';
 import 'intro_video_widget.dart';
 import '../theme/lakra_colors.dart';
 import '../providers/mode_provider.dart';
-import '../theme/motion.dart';
 import 'big_picture_screen.dart';
 import 'paper_kit.dart';
 import 'poster_card.dart';
@@ -25,7 +24,6 @@ import 'wall_header.dart';
 import 'button_prompts.dart';
 import 'corner_store_screen.dart';
 import 'featured_door.dart';
-import 'urban/urban_backdrop.dart';
 import 'window_controls.dart';
 import 'lakra_common.dart';
 import 'main_layout.dart';
@@ -142,8 +140,6 @@ class LakraHomePageState extends ConsumerState<LakraHomePage> {
           _finishIntroVideo();
         } else if (_selectedGameId != null) {
           setState(() => _selectedGameId = null);
-        } else {
-          unawaited(windowManager.hide());
         }
         return true;
       case GamepadAction.keyboard:
@@ -297,7 +293,8 @@ class LakraHomePageState extends ConsumerState<LakraHomePage> {
     setState(() => _launchError = null);
     try {
       await ref.read(gameLauncherProvider).launch(game);
-      await windowManager.hide();
+      // Como los launchers de escritorio: se minimiza mientras juegas.
+      await windowManager.minimize();
     } catch (error) {
       if (mounted) setState(() => _launchError = error.toString());
     }
@@ -797,55 +794,75 @@ class LakraHomePageState extends ConsumerState<LakraHomePage> {
                           ),
                         ),
                       ),
-                    if (!bigPicture)
-                      Positioned.fill(
-                        child: UrbanBackdrop(
-                          theme: settings.urbanTheme,
-                          accent: accentColor,
-                          animate: !settings.reduceMotion,
+                    Positioned.fill(
+                      // Cambio de modo: Big Picture entra creciendo desde el
+                      // centro y el escritorio vuelve con un fundido.
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 520),
+                        reverseDuration: const Duration(milliseconds: 260),
+                        switchInCurve: Curves.easeOutCubic,
+                        switchOutCurve: Curves.easeInCubic,
+                        transitionBuilder: (child, animation) => FadeTransition(
+                          opacity: animation,
+                          child: ScaleTransition(
+                            scale: Tween<double>(
+                              begin: 0.9,
+                              end: 1,
+                            ).animate(animation),
+                            child: child,
+                          ),
                         ),
+                        child: bigPicture
+                            ? KeyedSubtree(
+                                key: const ValueKey('mode-bigpicture'),
+                                child: Column(
+                                  children: [
+                                    const WindowTitleBar(),
+                                    Expanded(
+                                      child: BigPictureScreen(
+                                        onExit: () => unawaited(
+                                          _setMode(LauncherMode.desktop),
+                                        ),
+                                        onLaunch: (game) =>
+                                            unawaited(_launch(game)),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            : KeyedSubtree(
+                                key: const ValueKey('mode-desktop'),
+                                child: Column(
+                                  children: [
+                                    const WindowTitleBar(),
+                                    _buildTopBar(
+                                      allGames,
+                                      tags,
+                                      selectedTag,
+                                      settings.viewMode,
+                                      accentColor,
+                                      query,
+                                    ),
+                                    Expanded(
+                                      child: _buildBody(
+                                        games,
+                                        selectedGame,
+                                        settings,
+                                        accentColor,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                       ),
-                    if (bigPicture)
-                      Column(
-                        children: [
-                          const WindowTitleBar(),
-                          Expanded(
-                            child: BigPictureScreen(
-                              onExit: () =>
-                                  unawaited(_setMode(LauncherMode.desktop)),
-                              onLaunch: (game) => unawaited(_launch(game)),
-                            ),
-                          ),
-                        ],
-                      )
-                    else
-                      Column(
-                        children: [
-                          const WindowTitleBar(),
-                          _buildTopBar(
-                            allGames,
-                            tags,
-                            selectedTag,
-                            settings.viewMode,
-                            accentColor,
-                            query,
-                          ),
-                          Expanded(
-                            child: _buildBody(
-                              games,
-                              selectedGame,
-                              settings,
-                              accentColor,
-                            ),
-                          ),
-                        ],
-                      ),
+                    ),
                   ],
                 ),
               ),
             ),
           ),
         ),
+        const Positioned.fill(child: LightsOnOverlay()),
         if (_introVideoVisible)
           Positioned.fill(
             child: IntroVideoWidget(
@@ -864,18 +881,21 @@ class LakraHomePageState extends ConsumerState<LakraHomePage> {
     Color accentColor,
   ) {
     return AnimatedSwitcher(
-      duration: Motion.medium,
-      reverseDuration: Motion.fast,
-      switchInCurve: Motion.curve,
+      duration: const Duration(milliseconds: 460),
+      reverseDuration: const Duration(milliseconds: 220),
+      switchInCurve: Curves.easeOutCubic,
       switchOutCurve: Curves.easeInCubic,
       transitionBuilder: (child, animation) => FadeTransition(
         opacity: animation,
         child: SlideTransition(
           position: Tween<Offset>(
-            begin: const Offset(0.025, 0),
+            begin: const Offset(0.07, 0.015),
             end: Offset.zero,
-          ).animate(CurvedAnimation(parent: animation, curve: Motion.curve)),
-          child: child,
+          ).animate(animation),
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.965, end: 1).animate(animation),
+            child: child,
+          ),
         ),
       ),
       child: _activeSection == _LauncherSection.gameMarket
@@ -1318,7 +1338,16 @@ class LakraHomePageState extends ConsumerState<LakraHomePage> {
     return Container(
       height: 52,
       padding: const EdgeInsets.symmetric(horizontal: 26),
-      color: LakraColors.ink,
+      decoration: const BoxDecoration(
+        color: LakraColors.ink,
+        boxShadow: [
+          BoxShadow(
+            color: Color(0xB3000000),
+            blurRadius: 22,
+            offset: Offset(0, -8),
+          ),
+        ],
+      ),
       child: Row(
         children: [
           Expanded(

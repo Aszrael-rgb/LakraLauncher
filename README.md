@@ -45,7 +45,7 @@ Tu biblioteca de Steam, Epic, EA, GOG, Battle.net, Rockstar y juegos propios en 
 
 ## Qué es
 
-Lakra Launcher reúne los juegos instalados en tu PC y los muestra como **carteles pegados en una pared de ladrillo**, con un panel tipo persiana de garaje para el juego enfocado. Aparece con un atajo, lanza el juego y se esconde. Si conectas un mando, un gesto lo convierte en una pantalla de salón (**Big Picture**).
+Lakra Launcher reúne los juegos instalados en tu PC y los muestra como **carteles pegados en una pared de ladrillo**, con un panel tipo persiana de garaje para el juego enfocado. Funciona como cualquier programa de Windows: ventana con minimizar, maximizar y cerrar, botón en la barra de tareas y acceso directo en el escritorio. Si conectas un mando, un gesto lo convierte en una pantalla de salón (**Big Picture**).
 
 Es un proyecto escolar de Desarrollo de Aplicaciones y Ciberseguridad, hecho con **Flutter** y un runner nativo en C++ para el mando y las ventanas de Windows.
 
@@ -84,16 +84,17 @@ y descomenta este bloque.
 | ⭐ **Favoritos y géneros** | Marca favoritos y filtra la biblioteca por etiquetas. |
 | 🖼️ **Portadas siempre completas** | La portada se centra en el marco; si no tiene proporción de póster se muestra entera sobre una copia desenfocada en lugar de recortarse. |
 | 🛒 **La tienda de la esquina** | Catálogo público de Steam o un feed JSON propio. Solo fichas y portadas. |
-| 🎨 **Arte urbano** | Murales de Colombia (fútbol) y Venezuela (béisbol) dibujados con vectores propios. Se pueden elegir o desactivar. |
-| ✨ **Animaciones** | Los carteles se “pegan” con rebote, la persiana sube al cambiar de juego y las pestañas se marcan con pincelada. Hay opción de **reducir animaciones**. |
-| 🚀 **Atajo global** | `Alt + Espacio` (o `Alt + Mayús + Espacio` si está ocupado) y la bandeja del sistema. Se oculta al perder el foco. |
+| 🧱 **Pared con relieve** | Ladrillos con luz y sombra propias, juntas hundidas, grietas, desconchones, humedad y restos de carteles, iluminados por un foco. |
+| ✨ **Animaciones** | La luz parpadea al encenderse, los carteles se “pegan” con rebote y se inclinan en 3D hacia el cursor, el marcador se dibuja al seleccionar, la persiana sube con sus piezas escalonadas y las pestañas y el modo Big Picture entran con transición. Hay opción de **reducir animaciones**. |
+| 🪟 **Ventana normal** | Minimizar, maximizar y cerrar arriba a la derecha, botón en la barra de tareas y acceso directo desde Ajustes. `Alt + Espacio` la trae al frente. |
 
 ## Controles
 
 | Acción | Teclado y ratón | Mando |
 | --- | --- | --- |
-| Mostrar el launcher | `Alt + Espacio` · `Alt + Mayús + Espacio` · icono de la bandeja | `LB + RB` |
-| Ocultar | `Esc` · perder el foco | `B` |
+| Traer al frente | `Alt + Espacio` · `Alt + Mayús + Espacio` · barra de tareas o bandeja | `LB + RB` |
+| Minimizar / maximizar / cerrar | Botones arriba a la derecha | — |
+| Volver atrás | Botón **VOLVER** | `B` |
 | Moverse entre juegos | Pasar el cursor sobre el cartel | Cruceta o stick izquierdo |
 | Abrir la ficha / jugar | Clic en el cartel abre la ficha · botón **JUGAR** · `Enter` en la búsqueda lanza el primer resultado | `A` abre la ficha; `A` de nuevo lanza el juego |
 | Búsqueda con teclado en pantalla | Botón del teclado en la barra | `X` |
@@ -154,7 +155,8 @@ Solo se aceptan URLs **HTTPS sin credenciales**; las entradas que no cumplan se 
 1. Descarga el `.zip` de la última versión (sección *Releases* del repositorio, si está publicada) o compílalo tú.
 2. **Descomprímelo entero** en una carpeta. No muevas el `.exe` solo: necesita `flutter_windows.dll`, las demás DLL y la carpeta `data`.
 3. Ejecuta `lakra_launcher.exe` y acepta el aviso de administrador.
-4. Arranca **oculto**. Pulsa `Alt + Espacio` o usa el icono de la bandeja.
+4. Se abre en una ventana normal. Para abrirlo con doble clic, ve a *Configuración → Crear acceso directo en el escritorio*, o ánclalo con clic derecho en su botón de la barra de tareas → *Anclar a la barra de tareas*.
+5. Si lo dejas en el inicio de Windows, arranca **minimizado** en la barra de tareas.
 
 ### Fuentes
 
@@ -204,8 +206,8 @@ lib/
     ├── corner_store_screen.dart       La tienda de la esquina
     ├── game_detail_view.dart          Ficha del juego
     ├── cover_art.dart                 Portadas centradas y completas
-    ├── paper_kit.dart                 Papel, cinta, pegatinas, ladrillo
-    └── urban/                         Murales de Colombia y Venezuela
+    ├── window_controls.dart           Minimizar, maximizar y cerrar
+    └── paper_kit.dart                 Papel, cinta, pegatinas, ladrillo y sombras
 windows/runner/                        Runner C++: sondeo XInput y ventana
 backend/                               Servicio local opcional (FastAPI + SQLite)
 test/                                  Pruebas de ajustes, metadatos, catálogo y UI
@@ -232,7 +234,7 @@ docs/images/                           Banner y diagramas de este README
 | Problema | Qué hacer |
 | --- | --- |
 | No pasa nada al pulsar `Alt + Espacio` | Otra aplicación lo usa. Prueba `Alt + Mayús + Espacio` o el icono de la bandeja. |
-| No aparece ninguna ventana al iniciar | Es normal: arranca oculto. Usa el atajo. |
+| Al iniciar sesión solo veo el botón en la barra de tareas | Es normal: con el inicio de Windows arranca minimizado. Haz clic en el botón. |
 | Falta un juego | Los de EA, GOG, Battle.net y Rockstar dependen del registro. Añádelo con el botón `+`. |
 | Una portada sale mal | Usa el lápiz del cartel para elegir otra imagen o buscarla en Steam. |
 | La tienda dice “TimeoutException” | Revisa tu conexión o el cortafuegos; la tienda necesita llegar a Steam. |
@@ -246,7 +248,6 @@ docs/images/                           Banner y diagramas de este README
 - Úsalo únicamente con software que tengas **derecho a usar**. Respeta las licencias y los términos de cada plataforma.
 - Steam, Epic Games, EA, GOG, Battle.net, Rockstar Games y los demás nombres son **marcas de sus propietarios**. Este proyecto **no está afiliado ni respaldado** por ninguno.
 - Las portadas se cargan desde fuentes públicas o desde tus propias imágenes; pertenecen a sus autores.
-- El arte urbano usa **vectores propios** y no incluye retratos ni nombres de personas reales.
 
 ## Créditos
 

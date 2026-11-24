@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:ffi/ffi.dart';
 import 'package:win32/win32.dart';
 
+import 'launch_options.dart';
+
 class WindowsStartupService {
   static const _runKey = r'Software\Microsoft\Windows\CurrentVersion\Run';
   static const _valueName = 'LakraLauncher';
@@ -36,9 +38,9 @@ class WindowsStartupService {
       registryKey = HKEY(registryHandle.value);
       registryKeyOpened = true;
       if (enabled) {
-        executable = '"${Platform.resolvedExecutable}"'.toNativeUtf16(
-          allocator: calloc,
-        );
+        executable =
+            '"${Platform.resolvedExecutable}" ${LaunchOptions.minimizedFlag}'
+                .toNativeUtf16(allocator: calloc);
         final result = RegSetValueEx(
           registryKey,
           PCWSTR(valueName),

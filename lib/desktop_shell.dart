@@ -13,6 +13,7 @@ import 'providers/mode_provider.dart';
 import 'theme/lakra_colors.dart';
 import 'services/gamepad_input.dart';
 import 'services/intro_video_preloader.dart';
+import 'services/launch_options.dart';
 import 'widgets/lakra_home_page.dart';
 
 class LakraLauncherApp extends ConsumerStatefulWidget {
@@ -50,6 +51,7 @@ class _LakraLauncherAppState extends ConsumerState<LakraLauncherApp>
   }
 
   Future<void> _initializeShell() async {
+    if (!LaunchOptions.startMinimized) unawaited(_showLauncher());
     try {
       await trayManager.setIcon('windows/runner/resources/app_icon.ico');
       await trayManager.setToolTip('Lakra Launcher');
@@ -90,9 +92,14 @@ class _LakraLauncherAppState extends ConsumerState<LakraLauncherApp>
     }
   }
 
+  bool _introShown = false;
+
+  /// Trae la ventana al frente (atajo, bandeja o mando). No la recentra: la
+  /// deja donde el usuario la puso, como cualquier programa.
   Future<void> _showLauncher() async {
     final settings = await ref.read(launcherSettingsProvider.future);
-    if (settings.playIntroVideo) {
+    if (settings.playIntroVideo && !_introShown) {
+      _introShown = true;
       try {
         await IntroVideoPreloader.instance.warmUp(
           customVideoPath: settings.customIntroVideoPath,
@@ -105,10 +112,10 @@ class _LakraLauncherAppState extends ConsumerState<LakraLauncherApp>
     }
     final bigPicture =
         ref.read(launcherModeProvider) == LauncherMode.bigPicture;
-    await windowManager.setFullScreen(settings.fullScreen || bigPicture);
-    if (!settings.fullScreen && !bigPicture) {
-      await windowManager.setAlignment(Alignment.center);
+    if (settings.fullScreen || bigPicture) {
+      await windowManager.setFullScreen(true);
     }
+    if (await windowManager.isMinimized()) await windowManager.restore();
     await windowManager.show();
     await windowManager.focus();
     _homeKey.currentState?.focusSearch();
@@ -168,13 +175,7 @@ class _LakraLauncherAppState extends ConsumerState<LakraLauncherApp>
       navigatorKey: _navigatorKey,
       debugShowCheckedModeBanner: false,
       theme: _paperTheme(settings.accentColor),
-      builder: (context, child) => CallbackShortcuts(
-        bindings: {
-          const SingleActivator(LogicalKeyboardKey.escape): () =>
-              unawaited(windowManager.hide()),
-        },
-        child: child ?? const SizedBox.shrink(),
-      ),
+
       home: LakraHomePage(key: _homeKey),
     );
   }

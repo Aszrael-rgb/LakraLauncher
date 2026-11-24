@@ -68,10 +68,6 @@ class LauncherSettingsNotifier extends AsyncNotifier<LauncherSettings> {
     await _persist(settings.copyWith(launchAtStartup: enabled));
   }
 
-  Future<void> setUrbanTheme(UrbanTheme theme) async {
-    await _save((settings) => settings.copyWith(urbanTheme: theme));
-  }
-
   Future<void> setReduceMotion(bool enabled) async {
     await _save((settings) => settings.copyWith(reduceMotion: enabled));
   }

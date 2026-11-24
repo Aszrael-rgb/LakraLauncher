@@ -350,7 +350,11 @@ class _Tab extends StatelessWidget {
                             ? Colors.white
                             : gritCream.withValues(alpha: 0.5)),
                   shadows: const [
-                    Shadow(color: Colors.black, offset: Offset(1.5, 2)),
+                    Shadow(
+                      color: Colors.black,
+                      offset: Offset(-1.5, 2.5),
+                      blurRadius: 3,
+                    ),
                   ],
                 ),
                 child: Text(label),

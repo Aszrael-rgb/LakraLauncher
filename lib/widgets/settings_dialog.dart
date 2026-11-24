@@ -208,27 +208,12 @@ $link.Save()
               ],
             ),
             const SizedBox(height: 18),
-            const _SectionLabel('ARTE URBANO'),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final theme in UrbanTheme.values)
-                  ChoiceChip(
-                    label: Text(theme.label),
-                    selected: settings.urbanTheme == theme,
-                    onSelected: (_) => ref
-                        .read(launcherSettingsProvider.notifier)
-                        .setUrbanTheme(theme),
-                  ),
-              ],
-            ),
+            const _SectionLabel('ANIMACIONES'),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Reducir animaciones'),
               subtitle: const Text(
-                'Desactiva las entradas escalonadas y el movimiento del fondo.',
+                'Desactiva las entradas escalonadas, la inclinación de los carteles y las transiciones.',
               ),
               value: settings.reduceMotion,
               activeThumbColor: accent,

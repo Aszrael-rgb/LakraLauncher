@@ -50,15 +50,7 @@ class TicketRow extends StatelessWidget {
                 transformAlignment: Alignment.center,
                 transform: Matrix4.rotationZ(lit ? 0 : tilt),
                 decoration: BoxDecoration(
-                  boxShadow: lit
-                      ? const [
-                          BoxShadow(
-                            color: Color(0x55000000),
-                            blurRadius: 12,
-                            offset: Offset(3, 6),
-                          ),
-                        ]
-                      : paperShadow,
+                  boxShadow: lit ? liftedShadow : paperShadow,
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(3),
