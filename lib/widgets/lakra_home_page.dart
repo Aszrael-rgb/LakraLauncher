@@ -11,6 +11,8 @@ import '../models/launcher_settings.dart';
 import '../providers/library_providers.dart';
 import '../providers/launcher_settings_provider.dart';
 import '../services/gamepad_input.dart';
+import '../services/catalog_source.dart';
+import '../services/launcher_update_service.dart';
 import 'game_detail_view.dart';
 import 'gamepad_keyboard.dart';
 import 'intro_video_widget.dart';
@@ -71,6 +73,7 @@ class LakraHomePage extends ConsumerStatefulWidget {
 }
 
 class LakraHomePageState extends ConsumerState<LakraHomePage> {
+  final _updateService = LauncherUpdateService();
   final _searchController = TextEditingController();
   final _gameNameController = TextEditingController();
   final _searchFocus = FocusNode();
@@ -88,6 +91,89 @@ class LakraHomePageState extends ConsumerState<LakraHomePage> {
   void initState() {
     super.initState();
     GamepadInput.register(this, _handleGamepadAction);
+    unawaited(_checkForAppUpdate());
+  }
+
+  Future<void> _checkForAppUpdate() async {
+    await Future<void>.delayed(const Duration(seconds: 8));
+    if (!mounted) return;
+    try {
+      final release = await _updateService.checkForUpdate();
+      if (release == null || !mounted) return;
+      final install = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text('LakraLauncher ${release.version} disponible'),
+          content: Text(
+            release.notes.isEmpty
+                ? 'Hay una versión nueva. ¿Quieres descargarla e instalarla ahora?'
+                : 'Hay una versión nueva. ¿Quieres descargarla e instalarla ahora?\n\n${release.notes}',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Más tarde'),
+            ),
+            FilledButton.icon(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              icon: const Icon(Icons.system_update_alt_rounded),
+              label: const Text('Actualizar'),
+            ),
+          ],
+        ),
+      );
+      if (install == true && mounted) await _installAppUpdate(release);
+    } catch (error) {
+      debugPrint('No se pudo comprobar si hay actualizaciones: $error');
+    }
+  }
+
+  Future<void> _installAppUpdate(LauncherRelease release) async {
+    var loadingDialogOpen = true;
+    unawaited(
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => AlertDialog(
+          content: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(strokeWidth: 2.5),
+              ),
+              const SizedBox(width: 16),
+              Flexible(
+                child: Text('Descargando LakraLauncher ${release.version}…'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    try {
+      final installer = await _updateService.downloadInstaller(release);
+      await CornerCatalogBackend.instance.stop();
+      await Process.start(installer.path, const [
+        '/VERYSILENT',
+        '/SUPPRESSMSGBOXES',
+        '/NORESTART',
+        '/CLOSEAPPLICATIONS',
+      ], mode: ProcessStartMode.detached);
+      if (mounted) Navigator.of(context).pop();
+      loadingDialogOpen = false;
+      await windowManager.destroy();
+    } catch (error) {
+      if (loadingDialogOpen && mounted) Navigator.of(context).pop();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('No se pudo instalar la actualización: $error'),
+          ),
+        );
+      }
+    }
   }
 
   bool _handleGamepadAction(GamepadAction action) {
@@ -399,6 +485,7 @@ class LakraHomePageState extends ConsumerState<LakraHomePage> {
       final added = await ref
           .read(manualGameStoreProvider)
           .addEmulatedGame(romPath: romPath, emulatorPath: emulatorPath);
+      if (!mounted) return;
       if (!added) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Ese juego ya está en la biblioteca.')),
@@ -646,6 +733,7 @@ class LakraHomePageState extends ConsumerState<LakraHomePage> {
   @override
   void dispose() {
     GamepadInput.unregister(this);
+    _updateService.close();
     _searchController.dispose();
     _gameNameController.dispose();
     _searchFocus.dispose();
