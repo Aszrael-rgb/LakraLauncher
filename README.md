@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/banner.svg" alt="Lakra Launcher" width="100%">
+<img src="docs/images/banner.png" alt="Lakra Launcher: muro de carteles con el logo del programa" width="100%">
 
 # Lakra Launcher
 
@@ -61,16 +61,11 @@ Estos esquemas muestran cómo se organiza la interfaz.
 
 <img src="docs/images/bigpicture.svg" alt="Modo Big Picture: carrusel de carteles con el juego enfocado en el centro" width="100%">
 
-<!--
-CAPTURAS REALES (pendiente): guarda las imágenes en docs/images/screenshots/
-y descomenta este bloque.
+### Capturas reales
 
-| Biblioteca | Ficha del juego |
+| Biblioteca | Big Picture |
 | :---: | :---: |
-| ![Biblioteca](docs/images/screenshots/biblioteca.png) | ![Ficha](docs/images/screenshots/ficha.png) |
-| **Big Picture** | **La tienda de la esquina** |
-| ![Big Picture](docs/images/screenshots/bigpicture.png) | ![Tienda](docs/images/screenshots/tienda.png) |
--->
+| ![Biblioteca](docs/images/screenshots/biblioteca.png) | ![Big Picture](docs/images/screenshots/bigpicture.png) |
 
 ## Características
 
