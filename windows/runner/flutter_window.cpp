@@ -32,6 +32,17 @@ bool FlutterWindow::OnCreate() {
   RegisterPlugins(flutter_controller_->engine());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
+  // Sin barra de título nativa: la app dibuja la suya. Se conserva el marco
+  // redimensionable, el menú del sistema y los botones de la barra de tareas.
+  {
+    HWND hwnd = GetHandle();
+    LONG_PTR style = GetWindowLongPtr(hwnd, GWL_STYLE);
+    SetWindowLongPtr(hwnd, GWL_STYLE, style & ~static_cast<LONG_PTR>(WS_CAPTION));
+    SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
+                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE |
+                     SWP_FRAMECHANGED);
+  }
+
   // La ventana se muestra desde Dart (window_manager) cuando está lista, como
   // una aplicación normal: no se oculta tras el primer frame.
 

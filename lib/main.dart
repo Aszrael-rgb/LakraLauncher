@@ -38,6 +38,7 @@ Future<void> main(List<String> args) async {
       await windowManager.setPreventClose(true);
       // Se muestra como cualquier programa; si lo abrió el inicio automático
       // de Windows, queda minimizado en la barra de tareas.
+      await windowManager.setTitleBarStyle(TitleBarStyle.hidden);
       await windowManager.show();
       if (LaunchOptions.startMinimized) {
         await windowManager.minimize();
