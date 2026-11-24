@@ -199,7 +199,7 @@ class PosterCard extends StatelessWidget {
             size: 34,
           ),
         ),
-        if (selected)
+        if (lit)
           Positioned.fill(
             left: -10,
             top: -10,

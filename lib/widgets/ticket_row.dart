@@ -52,94 +52,120 @@ class TicketRow extends StatelessWidget {
                 decoration: BoxDecoration(
                   boxShadow: lit ? liftedShadow : paperShadow,
                 ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(3),
-                  child: CustomPaint(
-                    painter: PaperPainter(
-                      seed: 'ticket:${game.id}',
-                      color: lit ? Colors.white : LakraColors.paper,
-                    ),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        border: Border(
-                          left: BorderSide(
-                            color: selected ? accentColor : game.platform.color,
-                            width: 8,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(3),
+                      child: CustomPaint(
+                        painter: PaperPainter(
+                          seed: 'ticket:${game.id}',
+                          color: lit ? Colors.white : LakraColors.paper,
+                        ),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            border: Border(
+                              left: BorderSide(
+                                color: selected
+                                    ? accentColor
+                                    : game.platform.color,
+                                width: 8,
+                              ),
+                            ),
+                          ),
+                          padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
+                          child: Row(
+                            children: [
+                              SizedBox(
+                                width: 36,
+                                height: 48,
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    border: Border.all(
+                                      color: LakraColors.ink,
+                                      width: 1.2,
+                                    ),
+                                  ),
+                                  child: _thumb(),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    MarkerText(
+                                      game.displayName,
+                                      size: 18,
+                                      maxLines: 1,
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      game.tags.isEmpty
+                                          ? game.platform.label
+                                          : '${game.platform.label} · ${game.tags.take(3).join(', ')}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontFamily: LakraFonts.label,
+                                        fontSize: LakraText.caption,
+                                        color: LakraColors.inkSoft,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: game.isFavorite
+                                    ? 'Quitar de favoritos'
+                                    : 'Marcar favorito',
+                                onPressed: onToggleFavorite,
+                                icon: Icon(
+                                  game.isFavorite
+                                      ? Icons.star_rounded
+                                      : Icons.star_outline_rounded,
+                                  color: game.isFavorite
+                                      ? LakraColors.red
+                                      : LakraColors.inkSoft,
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'Editar nombre y portada',
+                                onPressed: onEdit,
+                                icon: const Icon(Icons.edit_outlined, size: 18),
+                              ),
+                              if (onRemove case final remove?)
+                                IconButton(
+                                  tooltip: 'Quitar de la biblioteca',
+                                  onPressed: remove,
+                                  icon: const Icon(
+                                    Icons.close_rounded,
+                                    size: 18,
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                       ),
-                      padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
-                      child: Row(
-                        children: [
-                          SizedBox(
-                            width: 36,
-                            height: 48,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                border: Border.all(
-                                  color: LakraColors.ink,
-                                  width: 1.2,
-                                ),
-                              ),
-                              child: _thumb(),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                MarkerText(
-                                  game.displayName,
-                                  size: 18,
-                                  maxLines: 1,
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  game.tags.isEmpty
-                                      ? game.platform.label
-                                      : '${game.platform.label} · ${game.tags.take(3).join(', ')}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontFamily: LakraFonts.label,
-                                    fontSize: LakraText.caption,
-                                    color: LakraColors.inkSoft,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: game.isFavorite
-                                ? 'Quitar de favoritos'
-                                : 'Marcar favorito',
-                            onPressed: onToggleFavorite,
-                            icon: Icon(
-                              game.isFavorite
-                                  ? Icons.star_rounded
-                                  : Icons.star_outline_rounded,
-                              color: game.isFavorite
-                                  ? LakraColors.red
-                                  : LakraColors.inkSoft,
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'Editar nombre y portada',
-                            onPressed: onEdit,
-                            icon: const Icon(Icons.edit_outlined, size: 18),
-                          ),
-                          if (onRemove case final remove?)
-                            IconButton(
-                              tooltip: 'Quitar de la biblioteca',
-                              onPressed: remove,
-                              icon: const Icon(Icons.close_rounded, size: 18),
-                            ),
-                        ],
-                      ),
                     ),
-                  ),
+                    if (lit)
+                      Positioned.fill(
+                        left: -6,
+                        top: -6,
+                        right: -6,
+                        bottom: -6,
+                        child: IgnorePointer(
+                          child: DrawnMarker(
+                            color: accentColor == Colors.white
+                                ? LakraColors.red
+                                : accentColor,
+                            seed: 'row-sel:${game.id}',
+                            width: 3.5,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
             );

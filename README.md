@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/banner.png" alt="Lakra Launcher: muro de carteles con el logo del programa" width="100%">
+<img src="docs/images/banner.png" alt="Lakra Launcher. Tus juegos. Tus plataformas. Un solo launcher." width="100%">
 
 # Lakra Launcher
 

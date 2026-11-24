@@ -317,10 +317,7 @@ class _CornerStoreScreenState extends ConsumerState<CornerStoreScreen> {
                 tooltip: 'Catálogo de Steam',
                 label: 'STEAM',
                 fill:
-                    !_useFeed &&
-                        !_useGog &&
-                        !_useSteamRip &&
-                        !_useSteamUnlocked
+                    !_useFeed && !_useGog && !_useSteamRip && !_useSteamUnlocked
                     ? LakraColors.yellow
                     : Colors.white,
                 angle: -0.03,
@@ -586,7 +583,7 @@ class _CornerStoreScreenState extends ConsumerState<CornerStoreScreen> {
                     left: 22,
                     child: IgnorePointer(child: Tape(angle: tilt * 4)),
                   ),
-                  if (selected)
+                  if (lit)
                     Positioned.fill(
                       left: -9,
                       top: -9,

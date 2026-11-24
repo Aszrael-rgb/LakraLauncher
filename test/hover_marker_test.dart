@@ -1,0 +1,152 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lakra_launcher/models/game.dart';
+import 'package:lakra_launcher/models/launcher_settings.dart';
+import 'package:lakra_launcher/providers/launcher_settings_provider.dart';
+import 'package:lakra_launcher/services/catalog_source.dart';
+import 'package:lakra_launcher/widgets/corner_store_screen.dart';
+import 'package:lakra_launcher/widgets/paper_kit.dart';
+import 'package:lakra_launcher/widgets/poster_card.dart';
+import 'package:lakra_launcher/widgets/ticket_row.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _Settings extends LauncherSettingsNotifier {
+  @override
+  Future<LauncherSettings> build() async =>
+      const LauncherSettings(reduceMotion: true);
+}
+
+class _FakeSource implements CatalogSource {
+  @override
+  String get name => 'Prueba';
+
+  @override
+  Future<List<CatalogItem>> fetch({String query = ''}) async => [
+    CatalogItem(
+      id: 'a',
+      title: 'Juego A',
+      url: Uri.parse('https://example.com/a'),
+    ),
+    CatalogItem(
+      id: 'b',
+      title: 'Juego B',
+      url: Uri.parse('https://example.com/b'),
+    ),
+  ];
+
+  @override
+  void close() {}
+}
+
+const _game = Game(
+  id: 'steam:1',
+  name: 'Stardew Valley',
+  platform: GamePlatform.steam,
+  launchTarget: '1',
+);
+
+Widget _app(Widget child) => ProviderScope(
+  overrides: [launcherSettingsProvider.overrideWith(_Settings.new)],
+  child: MaterialApp(
+    home: Scaffold(body: Center(child: child)),
+  ),
+);
+
+Future<void> _hover(WidgetTester tester, Finder target) async {
+  final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+  await mouse.addPointer(location: const Offset(1, 1));
+  addTearDown(mouse.removePointer);
+  await tester.pump();
+  await mouse.moveTo(tester.getCenter(target));
+  await tester.pump(const Duration(milliseconds: 600));
+}
+
+void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets(
+    'un cartel de la biblioteca o de favoritos dibuja el borde al pasar el cursor',
+    (tester) async {
+      await tester.pumpWidget(
+        _app(
+          PosterCard(
+            game: _game,
+            accentColor: Colors.teal,
+            selected: false,
+            width: 180,
+            onTap: () {},
+            onEdit: () {},
+            onToggleFavorite: () {},
+          ),
+        ),
+      );
+      expect(find.byType(DrawnMarker), findsNothing);
+
+      await _hover(tester, find.byType(PosterCard));
+      expect(find.byType(DrawnMarker), findsOneWidget);
+      expect(
+        tester.widget<DrawnMarker>(find.byType(DrawnMarker)).color,
+        Colors.teal,
+      );
+    },
+  );
+
+  testWidgets(
+    'la fila de la vista de lista dibuja el borde al pasar el cursor',
+    (tester) async {
+      await tester.pumpWidget(
+        _app(
+          SizedBox(
+            width: 600,
+            height: 66,
+            child: TicketRow(
+              game: _game,
+              accentColor: Colors.teal,
+              selected: false,
+              onTap: () {},
+              onEdit: () {},
+              onToggleFavorite: () {},
+            ),
+          ),
+        ),
+      );
+      expect(find.byType(DrawnMarker), findsNothing);
+
+      await _hover(tester, find.byType(TicketRow));
+      expect(find.byType(DrawnMarker), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'los carteles de La tienda de la esquina dibujan el borde al pasar el cursor',
+    (tester) async {
+      tester.view.physicalSize = const Size(1400, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        _app(
+          SizedBox(
+            width: 1400,
+            height: 900,
+            child: CornerStoreScreen(
+              steamSource: _FakeSource(),
+              gogSource: _FakeSource(),
+              steamRipSource: _FakeSource(),
+              steamUnlockedSource: _FakeSource(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Juego A'), findsOneWidget);
+      // El primer cartel viene seleccionado por el teclado: ya tiene su borde.
+      final before = find.byType(DrawnMarker).evaluate().length;
+
+      await _hover(tester, find.text('Juego B'));
+      expect(find.byType(DrawnMarker).evaluate().length, greaterThan(before));
+    },
+  );
+}
