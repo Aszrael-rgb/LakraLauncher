@@ -23,7 +23,8 @@ def connect() -> sqlite3.Connection:
 
 
 def init_db() -> None:
-    with connect() as connection:
+    connection = connect()
+    try:
         connection.execute(
             """
             CREATE TABLE IF NOT EXISTS catalog_items (
@@ -43,10 +44,14 @@ def init_db() -> None:
             "CREATE INDEX IF NOT EXISTS idx_catalog_source_title "
             "ON catalog_items(source_id, normalized_title)"
         )
+        connection.commit()
+    finally:
+        connection.close()
 
 
 def replace_catalog(source_id: str, source_name: str, games: list[dict[str, Any]]) -> None:
-    with connect() as connection:
+    connection = connect()
+    try:
         connection.execute("BEGIN IMMEDIATE")
         connection.execute("DELETE FROM catalog_items WHERE source_id = ?", (source_id,))
         connection.executemany(
@@ -68,6 +73,9 @@ def replace_catalog(source_id: str, source_name: str, games: list[dict[str, Any]
                 for game in games
             ],
         )
+        connection.commit()
+    finally:
+        connection.close()
 
 
 def get_catalog(
@@ -76,7 +84,8 @@ def get_catalog(
     limit: int = 120,
 ) -> list[dict[str, Any]]:
     normalized_query = query.strip().casefold()
-    with connect() as connection:
+    connection = connect()
+    try:
         rows = connection.execute(
             """
             SELECT id, title, cover_url, url
@@ -87,6 +96,8 @@ def get_catalog(
             """,
             (source_id, f"%{escape_like(normalized_query)}%", limit),
         ).fetchall()
+    finally:
+        connection.close()
     return [
         {
             "id": row["id"],

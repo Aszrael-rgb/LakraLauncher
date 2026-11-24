@@ -128,18 +128,12 @@ class WordPressGameService {
       var rawTitle = altMatch?.group(1) ?? '';
       rawTitle = rawTitle
           .replaceAll(
-            RegExp(
-              r'\s*-\s*PC Game on SteamUnlocked.*$',
-              caseSensitive: false,
-            ),
+            RegExp(r'\s*-\s*PC Game on SteamUnlocked.*$', caseSensitive: false),
             '',
           )
           .trim();
       rawTitle = rawTitle
-          .replaceAll(
-            RegExp(r'\s*Free Download.*$', caseSensitive: false),
-            '',
-          )
+          .replaceAll(RegExp(r'\s*Free Download.*$', caseSensitive: false), '')
           .trim();
       final title = decodeHtmlEntities(rawTitle);
 

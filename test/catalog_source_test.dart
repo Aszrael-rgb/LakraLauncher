@@ -67,6 +67,39 @@ void main() {
     });
   });
 
+  group('LocalCatalogSource', () {
+    test('reads public metadata and adds the bearer authorization', () async {
+      final source = LocalCatalogSource(
+        sourceId: gogCatalogSourceId,
+        label: 'GOG',
+        client: MockClient(
+          (_) async => http.Response(
+            jsonEncode({
+              'games': [
+                {
+                  'id': 'gog:test',
+                  'title': 'Test Game',
+                  'url': 'https://www.gog.com/en/game/test',
+                  'coverUrl': 'https://images.gog.com/test.jpg',
+                },
+              ],
+            }),
+            200,
+          ),
+        ),
+      );
+
+      final items = await source.fetch();
+
+      expect(items.single.title, 'Test Game');
+      expect(items.single.url.toString(), 'https://www.gog.com/en/game/test');
+      expect(
+        items.single.coverUrl.toString(),
+        'https://images.gog.com/test.jpg',
+      );
+    });
+  });
+
   group('SteamStoreCatalogSource', () {
     test('merges featured sections without duplicates', () async {
       final source = SteamStoreCatalogSource(

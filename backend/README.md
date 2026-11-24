@@ -11,4 +11,9 @@ python -m pip install -r backend/requirements.txt
 npm run build:catalog-backend
 ```
 
-This service is optional and is not wired into the Flutter app yet.
+This service is started automatically by the Flutter app for the Steam, GOG,
+SteamRip, and SteamUnlocked catalog sections. The SteamRip and SteamUnlocked
+scrapers read their public game indexes and store each game's original page URL
+with its title and available cover art in the local SQLite database. Scraping
+failures are returned to the app without exposing download metadata or
+credentials.

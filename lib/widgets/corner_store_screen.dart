@@ -17,12 +17,24 @@ import 'paper_kit.dart';
 /// El origen es intercambiable ([CatalogSource]); solo se muestran título,
 /// portada y un enlace a la ficha oficial.
 class CornerStoreScreen extends ConsumerStatefulWidget {
-  const CornerStoreScreen({super.key, this.onBack, this.steamSource});
+  const CornerStoreScreen({
+    super.key,
+    this.onBack,
+    this.steamSource,
+    this.gogSource,
+    this.steamRipSource,
+    this.steamUnlockedSource,
+  });
 
   final VoidCallback? onBack;
 
   /// Permite inyectar el origen de Steam (pruebas).
   final CatalogSource? steamSource;
+
+  /// Permite inyectar el catálogo local de GOG (pruebas).
+  final CatalogSource? gogSource;
+  final CatalogSource? steamRipSource;
+  final CatalogSource? steamUnlockedSource;
 
   @override
   ConsumerState<CornerStoreScreen> createState() => _CornerStoreScreenState();
@@ -31,6 +43,18 @@ class CornerStoreScreen extends ConsumerStatefulWidget {
 class _CornerStoreScreenState extends ConsumerState<CornerStoreScreen> {
   late final CatalogSource _steam =
       widget.steamSource ?? SteamStoreCatalogSource();
+  late final CatalogSource _gog =
+      widget.gogSource ??
+      LocalCatalogSource(sourceId: gogCatalogSourceId, label: 'GOG');
+  late final CatalogSource _steamRip =
+      widget.steamRipSource ??
+      LocalCatalogSource(sourceId: steamRipCatalogSourceId, label: 'SteamRip');
+  late final CatalogSource _steamUnlocked =
+      widget.steamUnlockedSource ??
+      LocalCatalogSource(
+        sourceId: steamUnlockedCatalogSourceId,
+        label: 'SteamUnlocked',
+      );
   final _searchController = TextEditingController();
   final _searchFocus = FocusNode();
   final _cardKeys = <String, GlobalKey>{};
@@ -38,12 +62,23 @@ class _CornerStoreScreenState extends ConsumerState<CornerStoreScreen> {
   CatalogSource? _feed;
   String _feedUrl = '';
   bool _useFeed = false;
+  bool _useGog = false;
+  bool _useSteamRip = false;
+  bool _useSteamUnlocked = false;
   int _selected = 0;
   int _columns = 1;
   List<CatalogItem> _visible = const [];
   late Future<List<CatalogItem>> _future;
 
-  CatalogSource get _source => _useFeed && _feed != null ? _feed! : _steam;
+  CatalogSource get _source => _useFeed && _feed != null
+      ? _feed!
+      : _useGog
+      ? _gog
+      : _useSteamRip
+      ? _steamRip
+      : _useSteamUnlocked
+      ? _steamUnlocked
+      : _steam;
 
   @override
   void initState() {
@@ -171,6 +206,9 @@ class _CornerStoreScreenState extends ConsumerState<CornerStoreScreen> {
       _feedUrl = url.trim();
       _feed = JsonFeedCatalogSource(feedUrl: uri);
       _useFeed = true;
+      _useGog = false;
+      _useSteamRip = false;
+      _useSteamUnlocked = false;
     });
     _reload();
   }
@@ -182,6 +220,9 @@ class _CornerStoreScreenState extends ConsumerState<CornerStoreScreen> {
     _searchController.dispose();
     _searchFocus.dispose();
     if (widget.steamSource == null) _steam.close();
+    if (widget.gogSource == null) _gog.close();
+    if (widget.steamRipSource == null) _steamRip.close();
+    if (widget.steamUnlockedSource == null) _steamUnlocked.close();
     _feed?.close();
     super.dispose();
   }
@@ -275,10 +316,66 @@ class _CornerStoreScreenState extends ConsumerState<CornerStoreScreen> {
               StickerButton(
                 tooltip: 'Catálogo de Steam',
                 label: 'STEAM',
-                fill: !_useFeed ? LakraColors.yellow : Colors.white,
+                fill:
+                    !_useFeed &&
+                        !_useGog &&
+                        !_useSteamRip &&
+                        !_useSteamUnlocked
+                    ? LakraColors.yellow
+                    : Colors.white,
                 angle: -0.03,
                 onPressed: () {
-                  setState(() => _useFeed = false);
+                  setState(() {
+                    _useFeed = false;
+                    _useGog = false;
+                    _useSteamRip = false;
+                    _useSteamUnlocked = false;
+                  });
+                  _reload();
+                },
+              ),
+              StickerButton(
+                tooltip: 'Catálogo local de GOG',
+                label: 'GOG',
+                fill: _useGog ? LakraColors.yellow : Colors.white,
+                angle: 0.01,
+                onPressed: () {
+                  setState(() {
+                    _useFeed = false;
+                    _useGog = true;
+                    _useSteamRip = false;
+                    _useSteamUnlocked = false;
+                  });
+                  _reload();
+                },
+              ),
+              StickerButton(
+                tooltip: 'Catálogo de SteamRip',
+                label: 'STEAMRIP',
+                fill: _useSteamRip ? LakraColors.yellow : Colors.white,
+                angle: -0.02,
+                onPressed: () {
+                  setState(() {
+                    _useFeed = false;
+                    _useGog = false;
+                    _useSteamRip = true;
+                    _useSteamUnlocked = false;
+                  });
+                  _reload();
+                },
+              ),
+              StickerButton(
+                tooltip: 'Catálogo de SteamUnlocked',
+                label: 'STEAMUNLOCKED',
+                fill: _useSteamUnlocked ? LakraColors.yellow : Colors.white,
+                angle: 0.02,
+                onPressed: () {
+                  setState(() {
+                    _useFeed = false;
+                    _useGog = false;
+                    _useSteamRip = false;
+                    _useSteamUnlocked = true;
+                  });
                   _reload();
                 },
               ),

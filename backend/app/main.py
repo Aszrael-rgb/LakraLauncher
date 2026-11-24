@@ -8,6 +8,12 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from pydantic import AnyHttpUrl, BaseModel, ConfigDict, Field, field_validator
 
 from app.database import get_catalog, init_db, replace_catalog
+from app.scrapers import SCRAPERS
+
+LIVE_SEARCH_SOURCE_IDS = {
+    "c1e726dc-a1c9-4f83-b81e-3d1f04f8d131",  # SteamRip
+    "45b31b49-11dd-4b7d-b3b7-659d295e5aa8",  # SteamUnlocked
+}
 
 
 class CatalogGame(BaseModel):
@@ -73,13 +79,88 @@ def health() -> dict[str, str]:
     return {"status": "online"}
 
 
+@app.get("/sources", dependencies=[Depends(authorize_catalog_request)])
+def list_sources() -> dict[str, list[dict[str, str]]]:
+    return {
+        "sources": [
+            {"id": source_id, "name": source_name}
+            for source_id, (source_name, _) in SCRAPERS.items()
+        ]
+    }
+
+
+@app.post("/scrapers/{source_id}/refresh", dependencies=[Depends(authorize_catalog_request)])
+def refresh_scraper(source_id: UUID, query: str = Query(default="", max_length=120)) -> dict[str, int]:
+    source = SCRAPERS.get(str(source_id))
+    if source is None:
+        raise HTTPException(status_code=404, detail="Fuente desconocida.")
+    source_name, scraper = source
+    games = scraper(query)
+    replace_catalog(
+        str(source_id),
+        source_name,
+        [
+            {
+                "id": game["id"],
+                "title": game["title"],
+                "url": game["url"],
+                "cover_url": game.get("cover_url"),
+            }
+            for game in games
+        ],
+    )
+    return {"saved": len(games)}
+
+
 @app.get("/catalog/{source_id}", dependencies=[Depends(authorize_catalog_request)])
 def read_catalog(
     source_id: UUID,
     query: str = Query(default="", max_length=120),
     limit: int = Query(default=120, ge=1, le=120),
 ) -> dict[str, list[dict[str, object]]]:
-    return {"games": get_catalog(str(source_id), query, limit)}
+    source_key = str(source_id)
+    source = SCRAPERS.get(source_key)
+
+    # These sources contain far more games than the local 120-item cache.
+    # Search the source directly so matches outside the initial page are found.
+    if query.strip() and source_key in LIVE_SEARCH_SOURCE_IDS and source is not None:
+        _, scraper = source
+        return {
+            "games": [
+                {
+                    "id": game["id"],
+                    "title": game["title"],
+                    "url": game["url"],
+                    **({"coverUrl": game["cover_url"]} if game.get("cover_url") else {}),
+                }
+                for game in scraper(query)[:limit]
+            ]
+        }
+
+    games = get_catalog(source_key, query, limit)
+    needs_cover_refresh = (
+        source_key in LIVE_SEARCH_SOURCE_IDS
+        and bool(games)
+        and any(not game.get("coverUrl") for game in games)
+    )
+    if source is not None and (not games or needs_cover_refresh):
+        source_name, scraper = source
+        scraped = scraper(query)
+        replace_catalog(
+            source_key,
+            source_name,
+            [
+                {
+                    "id": game["id"],
+                    "title": game["title"],
+                    "url": game["url"],
+                    "cover_url": game.get("cover_url"),
+                }
+                for game in scraped
+            ],
+        )
+        games = get_catalog(source_key, query, limit)
+    return {"games": games}
 
 
 @app.put("/catalog/{source_id}", dependencies=[Depends(authorize_catalog_request)])
@@ -101,7 +182,7 @@ if __name__ == "__main__":
     uvicorn.run(
         app,
         host="127.0.0.1",
-        port=18765,
+        port=int(os.environ.get("CORNER_API_PORT", "18765")),
         access_log=False,
         log_level="warning",
         workers=1,
