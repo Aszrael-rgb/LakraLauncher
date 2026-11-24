@@ -1,6 +1,12 @@
 name: Build and publish Windows release
 
 on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing or new version tag to build and publish (for example v1.0.1)
+        required: true
+        type: string
   push:
     tags:
       - 'v*.*.*'
@@ -19,9 +25,17 @@ jobs:
         uses: actions/checkout@v6
 
       - name: Read version from tag
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
         shell: pwsh
         run: |
-          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+          if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
+            $tag = $env:RELEASE_TAG
+            if ($tag -notmatch '^v(?<version>\d+\.\d+\.\d+)$') {
+              throw "Expected a stable version tag such as v1.2.3; got $tag"
+            }
+            $version = $Matches.version
+          } elseif ($env:GITHUB_REF_TYPE -eq 'tag') {
             $tag = $env:GITHUB_REF_NAME
             if ($tag -notmatch '^v(?<version>\d+\.\d+\.\d+)$') {
               throw "Expected a stable version tag such as v1.2.3; got $tag"
@@ -78,17 +92,28 @@ jobs:
           "$hash  LakraLauncher-Setup-x64.exe" | Set-Content -LiteralPath 'dist/LakraLauncher-Setup-x64.sha256' -Encoding ascii
 
       - name: Publish GitHub release
-        if: startsWith(github.ref, 'refs/tags/')
+        if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
         shell: pwsh
         run: |
-          gh release create $env:GITHUB_REF_NAME `
-            dist/LakraLauncher-Setup-x64.exe `
-            dist/LakraLauncher-Setup-x64.sha256 `
-            --title "LakraLauncher $env:APP_VERSION" `
-            --draft `
-            --generate-notes
-          if ($LASTEXITCODE -ne 0) { throw "Creating the draft release failed with exit code $LASTEXITCODE" }
-          gh release edit $env:GITHUB_REF_NAME --draft=false
-          if ($LASTEXITCODE -ne 0) { throw "Publishing the release failed with exit code $LASTEXITCODE" }
+          $releaseTag = if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') { $env:RELEASE_TAG } else { $env:GITHUB_REF_NAME }
+          gh release view $releaseTag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $releaseTag `
+              dist/LakraLauncher-Setup-x64.exe `
+              dist/LakraLauncher-Setup-x64.sha256 `
+              --clobber
+            if ($LASTEXITCODE -ne 0) { throw "Uploading assets to $releaseTag failed with exit code $LASTEXITCODE" }
+          } else {
+            gh release create $releaseTag `
+              dist/LakraLauncher-Setup-x64.exe `
+              dist/LakraLauncher-Setup-x64.sha256 `
+              --title "LakraLauncher $env:APP_VERSION" `
+              --draft `
+              --generate-notes
+            if ($LASTEXITCODE -ne 0) { throw "Creating the draft release failed with exit code $LASTEXITCODE" }
+            gh release edit $releaseTag --draft=false
+            if ($LASTEXITCODE -ne 0) { throw "Publishing the release failed with exit code $LASTEXITCODE" }
+          }
