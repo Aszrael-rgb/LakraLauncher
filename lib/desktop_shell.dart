@@ -12,7 +12,6 @@ import 'providers/launcher_settings_provider.dart';
 import 'providers/mode_provider.dart';
 import 'theme/lakra_colors.dart';
 import 'services/gamepad_input.dart';
-import 'services/intro_video_preloader.dart';
 import 'services/launch_options.dart';
 import 'widgets/lakra_home_page.dart';
 
@@ -92,24 +91,10 @@ class _LakraLauncherAppState extends ConsumerState<LakraLauncherApp>
     }
   }
 
-  bool _introShown = false;
-
   /// Trae la ventana al frente (atajo, bandeja o mando). No la recentra: la
   /// deja donde el usuario la puso, como cualquier programa.
   Future<void> _showLauncher() async {
     final settings = await ref.read(launcherSettingsProvider.future);
-    if (settings.playIntroVideo && !_introShown) {
-      _introShown = true;
-      try {
-        await IntroVideoPreloader.instance.warmUp(
-          customVideoPath: settings.customIntroVideoPath,
-        );
-      } catch (error) {
-        debugPrint('No se pudo preparar el vídeo de introducción: $error');
-      }
-      _navigatorKey.currentState?.popUntil((route) => route.isFirst);
-      _homeKey.currentState?.showIntroVideo();
-    }
     final bigPicture =
         ref.read(launcherModeProvider) == LauncherMode.bigPicture;
     if (settings.fullScreen || bigPicture) {
@@ -153,19 +138,6 @@ class _LakraLauncherAppState extends ConsumerState<LakraLauncherApp>
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(launcherSettingsProvider, (previous, next) {
-      next.whenData((settings) {
-        final previousSettings = previous?.valueOrNull;
-        if (settings.playIntroVideo &&
-            (previousSettings == null ||
-                !previousSettings.playIntroVideo ||
-                previousSettings.customIntroVideoPath !=
-                    settings.customIntroVideoPath)) {
-          unawaited(_warmIntroVideo(settings.customIntroVideoPath));
-        }
-      });
-    });
-
     final settings =
         ref.watch(launcherSettingsProvider).valueOrNull ??
         LauncherSettings.defaults;
@@ -178,16 +150,6 @@ class _LakraLauncherAppState extends ConsumerState<LakraLauncherApp>
 
       home: LakraHomePage(key: _homeKey),
     );
-  }
-
-  Future<void> _warmIntroVideo(String? customVideoPath) async {
-    try {
-      await IntroVideoPreloader.instance.warmUp(
-        customVideoPath: customVideoPath,
-      );
-    } catch (error) {
-      debugPrint('No se pudo precargar el vídeo de introducción: $error');
-    }
   }
 }
 

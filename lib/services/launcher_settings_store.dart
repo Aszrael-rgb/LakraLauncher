@@ -11,19 +11,13 @@ class LauncherSettingsStore {
   static const _viewModeKey = 'settings_view_mode';
   static const _startupKey = 'settings_launch_at_startup';
   static const _fullScreenKey = 'settings_full_screen';
-  static const _playIntroVideoKey = 'settings_play_intro_video';
-  static const _customIntroVideoKey = 'settings_custom_intro_video_path';
   static const _reduceMotionKey = 'settings_reduce_motion';
   static const _supportedBackgroundExtensions = {'png', 'jpg', 'jpeg', 'webp'};
-  static const _supportedVideoExtensions = {'mp4', 'mkv', 'avi', 'mov', 'webm'};
 
   Future<LauncherSettings> load() async {
     final preferences = await SharedPreferences.getInstance();
     if (!preferences.containsKey(_startupKey)) {
       await preferences.setBool(_startupKey, true);
-    }
-    if (!preferences.containsKey(_playIntroVideoKey)) {
-      await preferences.setBool(_playIntroVideoKey, true);
     }
 
     final storedAccent = preferences.getInt(_accentKey) ?? 0;
@@ -33,7 +27,6 @@ class LauncherSettingsStore {
         : 0;
     final storedView = preferences.getString(_viewModeKey);
     final backgroundPath = preferences.getString(_backgroundKey);
-    final customIntroPath = preferences.getString(_customIntroVideoKey);
 
     return LauncherSettings(
       reduceMotion: preferences.getBool(_reduceMotionKey) ?? false,
@@ -47,11 +40,6 @@ class LauncherSettingsStore {
           : GameViewMode.grid,
       launchAtStartup: preferences.getBool(_startupKey) ?? true,
       fullScreen: preferences.getBool(_fullScreenKey) ?? false,
-      playIntroVideo: preferences.getBool(_playIntroVideoKey) ?? true,
-      customIntroVideoPath:
-          customIntroPath != null && await File(customIntroPath).exists()
-          ? customIntroPath
-          : null,
     );
   }
 
@@ -61,22 +49,15 @@ class LauncherSettingsStore {
     await preferences.setString(_viewModeKey, settings.viewMode.name);
     await preferences.setBool(_startupKey, settings.launchAtStartup);
     await preferences.setBool(_fullScreenKey, settings.fullScreen);
-    await preferences.setBool(_playIntroVideoKey, settings.playIntroVideo);
-    // Se borra el ajuste de los murales retirados.
+    // Se borran los ajustes de los murales y del vídeo de introducción retirados.
     await preferences.remove('settings_urban_theme');
+    await preferences.remove('settings_play_intro_video');
+    await preferences.remove('settings_custom_intro_video_path');
     await preferences.setBool(_reduceMotionKey, settings.reduceMotion);
     if (settings.backgroundPath == null) {
       await preferences.remove(_backgroundKey);
     } else {
       await preferences.setString(_backgroundKey, settings.backgroundPath!);
-    }
-    if (settings.customIntroVideoPath == null) {
-      await preferences.remove(_customIntroVideoKey);
-    } else {
-      await preferences.setString(
-        _customIntroVideoKey,
-        settings.customIntroVideoPath!,
-      );
     }
   }
 
@@ -98,29 +79,6 @@ class LauncherSettingsStore {
     await backgroundDirectory.create(recursive: true);
     final destination = File(
       '${backgroundDirectory.path}${Platform.pathSeparator}launcher_background.$extension',
-    );
-    await source.copy(destination.path);
-    return destination.path;
-  }
-
-  Future<String> importIntroVideo(String sourcePath) async {
-    final source = File(sourcePath);
-    if (!await source.exists()) {
-      throw FileSystemException('No existe el vídeo seleccionado', sourcePath);
-    }
-
-    final extension = sourcePath.split('.').last.toLowerCase();
-    if (!_supportedVideoExtensions.contains(extension)) {
-      throw const FormatException('Formato de vídeo no compatible');
-    }
-
-    final supportDirectory = await getApplicationSupportDirectory();
-    final videoDirectory = Directory(
-      '${supportDirectory.path}${Platform.pathSeparator}intro_videos',
-    );
-    await videoDirectory.create(recursive: true);
-    final destination = File(
-      '${videoDirectory.path}${Platform.pathSeparator}lakra_intro.$extension',
     );
     await source.copy(destination.path);
     return destination.path;

@@ -1,24 +1,16 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hotkey_manager/hotkey_manager.dart';
-import 'package:video_player_win/video_player_win_plugin.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'desktop_shell.dart';
-import 'services/intro_video_preloader.dart';
 import 'services/launch_options.dart';
-import 'services/launcher_settings_store.dart';
 
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   LaunchOptions.startMinimized = args.contains(LaunchOptions.minimizedFlag);
-  if (Platform.isWindows) {
-    WindowsVideoPlayer.registerWith();
-  }
-  unawaited(_preloadIntroVideoAtStartup());
   await windowManager.ensureInitialized();
   await hotKeyManager.unregisterAll();
 
@@ -49,17 +41,4 @@ Future<void> main(List<String> args) async {
   );
 
   runApp(const ProviderScope(child: LakraLauncherApp()));
-}
-
-Future<void> _preloadIntroVideoAtStartup() async {
-  try {
-    final settings = await LauncherSettingsStore().load();
-    if (settings.playIntroVideo) {
-      await IntroVideoPreloader.instance.warmUp(
-        customVideoPath: settings.customIntroVideoPath,
-      );
-    }
-  } catch (error) {
-    debugPrint('No se pudo precargar el vídeo de introducción: $error');
-  }
 }

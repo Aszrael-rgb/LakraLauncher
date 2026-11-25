@@ -76,18 +76,6 @@ class LauncherSettingsNotifier extends AsyncNotifier<LauncherSettings> {
     await _save((settings) => settings.copyWith(fullScreen: enabled));
   }
 
-  Future<void> setPlayIntroVideo(bool enabled) async {
-    await _save((settings) => settings.copyWith(playIntroVideo: enabled));
-  }
-
-  Future<void> setCustomIntroVideoPath(String path) async {
-    await _save((settings) => settings.copyWith(customIntroVideoPath: path));
-  }
-
-  Future<void> clearCustomIntroVideoPath() async {
-    await _save((settings) => settings.copyWith(clearCustomIntroVideo: true));
-  }
-
   Future<void> setBackgroundImage(String sourcePath) async {
     final settings = await future;
     final store = ref.read(launcherSettingsStoreProvider);

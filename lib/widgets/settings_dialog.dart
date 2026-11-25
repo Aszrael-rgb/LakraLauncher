@@ -60,34 +60,6 @@ class _SettingsDialogState extends ConsumerState<SettingsDialog> {
     }
   }
 
-  Future<void> _chooseIntroVideo() async {
-    final selection = await FilePicker.pickFile(
-      type: FileType.custom,
-      allowedExtensions: const ['mp4', 'mkv', 'avi', 'mov', 'webm'],
-      dialogTitle: 'Elegir vídeo de introducción',
-    );
-    final sourcePath = selection?.path;
-    if (sourcePath == null) return;
-
-    try {
-      await ref
-          .read(launcherSettingsProvider.notifier)
-          .setCustomIntroVideoPath(sourcePath);
-    } catch (error) {
-      _showError('No se pudo guardar el vídeo: $error');
-    }
-  }
-
-  Future<void> _clearIntroVideo() async {
-    try {
-      await ref
-          .read(launcherSettingsProvider.notifier)
-          .clearCustomIntroVideoPath();
-    } catch (error) {
-      _showError('No se pudo quitar el vídeo personalizado: $error');
-    }
-  }
-
   Future<void> _createDesktopShortcut() async {
     if (!Platform.isWindows) return;
     final exe = Platform.resolvedExecutable;
@@ -291,61 +263,6 @@ $link.Save()
                   ),
               ],
             ),
-            const SizedBox(height: 18),
-            const _SectionLabel('VÍDEO DE INTRODUCCIÓN'),
-            const SizedBox(height: 6),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Vídeo intro al encender'),
-              subtitle: const Text(
-                'Se reproduce una vez por sesión la primera vez que abres Lakra.',
-              ),
-              value: settings.playIntroVideo,
-              activeThumbColor: accent,
-              onChanged: (enabled) => ref
-                  .read(launcherSettingsProvider.notifier)
-                  .setPlayIntroVideo(enabled),
-            ),
-            if (settings.playIntroVideo) ...[
-              const SizedBox(height: 6),
-              Row(
-                children: [
-                  const Icon(
-                    Icons.video_library_outlined,
-                    color: LakraColors.inkSoft,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      settings.customIntroVideoPath == null
-                          ? 'Vídeo predeterminado'
-                          : 'Vídeo personalizado',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: LakraColors.ink,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Elegir vídeo personalizado (.mp4)',
-                    onPressed: _busy ? null : _chooseIntroVideo,
-                    icon: Icon(
-                      settings.customIntroVideoPath == null
-                          ? Icons.add_circle_outline_rounded
-                          : Icons.edit_outlined,
-                    ),
-                  ),
-                  if (settings.customIntroVideoPath != null)
-                    IconButton(
-                      tooltip: 'Usar vídeo predeterminado',
-                      onPressed: _busy ? null : _clearIntroVideo,
-                      icon: const Icon(Icons.delete_outline_rounded),
-                    ),
-                ],
-              ),
-            ],
             const SizedBox(height: 18),
             const _SectionLabel('APERTURA DEL LAUNCHER'),
             const SizedBox(height: 6),

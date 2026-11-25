@@ -15,7 +15,6 @@ import '../services/catalog_source.dart';
 import '../services/launcher_update_service.dart';
 import 'game_detail_view.dart';
 import 'gamepad_keyboard.dart';
-import 'intro_video_widget.dart';
 import '../theme/lakra_colors.dart';
 import '../providers/mode_provider.dart';
 import 'big_picture_screen.dart';
@@ -78,8 +77,6 @@ class LakraHomePageState extends ConsumerState<LakraHomePage> {
   final _gameNameController = TextEditingController();
   final _searchFocus = FocusNode();
   final _detailScrollController = ScrollController();
-  bool _introVideoVisible = false;
-  String? _introVideoPath;
   String? _launchError;
   String? _selectedGameId;
   int _selectedLibraryIndex = 0;
@@ -190,10 +187,6 @@ class LakraHomePageState extends ConsumerState<LakraHomePage> {
         }
         return true;
       case GamepadAction.accept:
-        if (_introVideoVisible) {
-          _finishIntroVideo();
-          return true;
-        }
         if (_activeSection != _LauncherSection.library) return false;
         if (_selectedGameId != null) {
           final selected =
@@ -222,9 +215,7 @@ class LakraHomePageState extends ConsumerState<LakraHomePage> {
         }
         return true;
       case GamepadAction.back:
-        if (_introVideoVisible) {
-          _finishIntroVideo();
-        } else if (_selectedGameId != null) {
+        if (_selectedGameId != null) {
           setState(() => _selectedGameId = null);
         }
         return true;
@@ -357,23 +348,6 @@ class LakraHomePageState extends ConsumerState<LakraHomePage> {
   }
 
   void focusSearch() => _searchFocus.requestFocus();
-
-  void showIntroVideo() {
-    if (!mounted) return;
-    final settings = ref.read(launcherSettingsProvider).valueOrNull;
-    if (settings == null || !settings.playIntroVideo) return;
-
-    setState(() {
-      _introVideoVisible = true;
-      _introVideoPath = settings.customIntroVideoPath;
-    });
-  }
-
-  void _finishIntroVideo() {
-    if (!mounted) return;
-    setState(() => _introVideoVisible = false);
-    focusSearch();
-  }
 
   Future<void> _launch(Game game) async {
     setState(() => _launchError = null);
@@ -951,13 +925,6 @@ class LakraHomePageState extends ConsumerState<LakraHomePage> {
           ),
         ),
         const Positioned.fill(child: LightsOnOverlay()),
-        if (_introVideoVisible)
-          Positioned.fill(
-            child: IntroVideoWidget(
-              customVideoPath: _introVideoPath,
-              onFinished: _finishIntroVideo,
-            ),
-          ),
       ],
     );
   }

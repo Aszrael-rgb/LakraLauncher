@@ -26,8 +26,6 @@ class LauncherSettings {
     this.viewMode = GameViewMode.grid,
     this.launchAtStartup = true,
     this.fullScreen = false,
-    this.playIntroVideo = true,
-    this.customIntroVideoPath,
     this.reduceMotion = false,
   });
 
@@ -38,8 +36,6 @@ class LauncherSettings {
   final GameViewMode viewMode;
   final bool launchAtStartup;
   final bool fullScreen;
-  final bool playIntroVideo;
-  final String? customIntroVideoPath;
   final bool reduceMotion;
 
   Color get accentColor => launcherAccentOptions[accentIndex].color;
@@ -51,9 +47,6 @@ class LauncherSettings {
     GameViewMode? viewMode,
     bool? launchAtStartup,
     bool? fullScreen,
-    bool? playIntroVideo,
-    String? customIntroVideoPath,
-    bool clearCustomIntroVideo = false,
     bool? reduceMotion,
   }) {
     return LauncherSettings(
@@ -64,10 +57,6 @@ class LauncherSettings {
       viewMode: viewMode ?? this.viewMode,
       launchAtStartup: launchAtStartup ?? this.launchAtStartup,
       fullScreen: fullScreen ?? this.fullScreen,
-      playIntroVideo: playIntroVideo ?? this.playIntroVideo,
-      customIntroVideoPath: clearCustomIntroVideo
-          ? null
-          : customIntroVideoPath ?? this.customIntroVideoPath,
       reduceMotion: reduceMotion ?? this.reduceMotion,
     );
   }

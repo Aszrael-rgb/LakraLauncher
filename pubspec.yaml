@@ -43,8 +43,6 @@ dependencies:
   ffi: ^2.2.0
   http: ^1.6.0
   crypto: ^3.0.7
-  video_player: ^2.11.1
-  video_player_win: ^3.3.0
   webview_flutter: ^4.8.0
 
 dev_dependencies:
@@ -72,7 +70,6 @@ flutter:
   assets:
     - windows/runner/resources/app_icon.ico
     - windows/runner/resources/UnifrakturCook-OFL.txt
-    - assets/videos/
 
   fonts:
     - family: UnifrakturCook
