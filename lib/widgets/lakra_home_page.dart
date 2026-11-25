@@ -64,6 +64,35 @@ const _romExtensions = [
 
 enum _LauncherSection { library, gameMarket }
 
+const _wallTopPadding = 6.0;
+const _wallRowGap = 28.0;
+const _listTopPadding = 20.0;
+const _listRowStride = 66.0 + 10.0;
+
+/// Medidas del muro de carteles. El muro es perezoso (solo se construyen los
+/// carteles visibles), así que la navegación con mando calcula posiciones a
+/// partir de estas medidas en vez de leerlas de los widgets construidos.
+class _WallGeometry {
+  const _WallGeometry({
+    required this.columns,
+    required this.cardWidth,
+    required this.cellHeight,
+    required this.strideX,
+    required this.strideY,
+  });
+
+  final int columns;
+  final double cardWidth;
+  final double cellHeight;
+  final double strideX;
+  final double strideY;
+
+  Offset center(int index) => Offset(
+    index % columns * strideX + cardWidth / 2,
+    index ~/ columns * strideY + cellHeight / 2,
+  );
+}
+
 class LakraHomePage extends ConsumerStatefulWidget {
   const LakraHomePage({super.key});
 
@@ -82,7 +111,9 @@ class LakraHomePageState extends ConsumerState<LakraHomePage> {
   int _selectedLibraryIndex = 0;
   _LauncherSection _activeSection = _LauncherSection.library;
   final Set<String> _loadingMetadata = {};
-  final Map<String, GlobalKey> _libraryTileKeys = {};
+  final _wallScroll = ScrollController();
+  final _listScroll = ScrollController();
+  _WallGeometry? _wall;
 
   @override
   void initState() {
@@ -269,32 +300,56 @@ class LakraHomePageState extends ConsumerState<LakraHomePage> {
 
     setState(() => _selectedLibraryIndex = next);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final tile = _libraryTileKeys[games[next].id]?.currentContext;
-      if (tile != null) {
-        unawaited(
-          Scrollable.ensureVisible(
-            tile,
-            duration: const Duration(milliseconds: 180),
-            alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-          ),
+      if (!mounted) return;
+      final wall = _wall;
+      if (viewMode == GameViewMode.list) {
+        _revealRow(
+          _listScroll,
+          top: _listTopPadding + next * _listRowStride,
+          extent: _listRowStride - 10,
+        );
+      } else if (wall != null) {
+        _revealRow(
+          _wallScroll,
+          top: _wallTopPadding + next ~/ wall.columns * wall.strideY,
+          extent: wall.cellHeight,
         );
       }
     });
   }
 
-  /// Los carteles tienen tamaños distintos, así que se navega por posición
-  /// real en pantalla: se elige el vecino más cercano en la dirección pedida.
-  int? _spatialNeighbor(List<Game> games, int from, GamepadAction action) {
-    Offset? centerOf(int index) {
-      final box = _libraryTileKeys[games[index].id]?.currentContext
-          ?.findRenderObject();
-      if (box is RenderBox && box.attached && box.hasSize) {
-        return box.localToGlobal(box.size.center(Offset.zero));
-      }
-      return null;
+  /// Desplaza [controller] lo justo para que la fila [top]..[top]+[extent]
+  /// quede visible. Funciona con filas aún sin construir (listas perezosas).
+  void _revealRow(
+    ScrollController controller, {
+    required double top,
+    required double extent,
+  }) {
+    if (!controller.hasClients) return;
+    final position = controller.position;
+    const margin = 24.0;
+    final double target;
+    if (top - margin < position.pixels) {
+      target = top - margin;
+    } else if (top + extent + margin >
+        position.pixels + position.viewportDimension) {
+      target = top + extent + margin - position.viewportDimension;
+    } else {
+      return;
     }
+    unawaited(
+      controller.animateTo(
+        target.clamp(position.minScrollExtent, position.maxScrollExtent),
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+      ),
+    );
+  }
 
-    final origin = centerOf(from);
+  /// Se navega por posición en el muro (calculada con [_WallGeometry]): se
+  /// elige el vecino más cercano en la dirección pedida.
+  int? _spatialNeighbor(List<Game> games, int from, GamepadAction action) {
+    final wall = _wall;
     final horizontal =
         action == GamepadAction.left || action == GamepadAction.right;
     int? fallback() => horizontal
@@ -302,14 +357,14 @@ class LakraHomePageState extends ConsumerState<LakraHomePage> {
               .clamp(0, games.length - 1)
               .toInt()
         : null;
-    if (origin == null) return fallback();
+    if (wall == null) return fallback();
 
+    final origin = wall.center(from);
     int? best;
     var bestScore = double.infinity;
     for (var i = 0; i < games.length; i++) {
       if (i == from) continue;
-      final center = centerOf(i);
-      if (center == null) continue;
+      final center = wall.center(i);
       final dx = center.dx - origin.dx;
       final dy = center.dy - origin.dy;
       final (primary, cross) = switch (action) {
@@ -409,11 +464,16 @@ class LakraHomePageState extends ConsumerState<LakraHomePage> {
             .map((path) => File(path).absolute.path.toLowerCase())
             .toSet();
         final newGames = await ref.read(manualGameStoreProvider).loadGames();
-        for (final game in newGames.where(
+        // Una a una: lanzar todas a la vez saturaba la API de Steam.
+        final toFetch = newGames.where(
           (game) => selectedPaths.contains(game.launchTarget.toLowerCase()),
-        )) {
-          unawaited(_fetchSteamMetadata(game));
-        }
+        );
+        unawaited(() async {
+          for (final game in toFetch) {
+            if (!mounted) return;
+            await _fetchSteamMetadata(game);
+          }
+        }());
       }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -712,6 +772,8 @@ class LakraHomePageState extends ConsumerState<LakraHomePage> {
     _gameNameController.dispose();
     _searchFocus.dispose();
     _detailScrollController.dispose();
+    _wallScroll.dispose();
+    _listScroll.dispose();
     super.dispose();
   }
 
@@ -1222,7 +1284,13 @@ class LakraHomePageState extends ConsumerState<LakraHomePage> {
         }
         if (viewMode == GameViewMode.list) {
           return ListView.separated(
-            padding: const EdgeInsets.fromLTRB(30, 20, 30, 20),
+            controller: _listScroll,
+            padding: const EdgeInsets.fromLTRB(
+              30,
+              _listTopPadding,
+              30,
+              20,
+            ),
             itemCount: items.length,
             separatorBuilder: (_, _) => const SizedBox(height: 10),
             itemBuilder: (context, index) => PasteIn(
@@ -1251,40 +1319,63 @@ class LakraHomePageState extends ConsumerState<LakraHomePage> {
             final boardWidth = constraints.maxWidth - doorWidth;
             const gap = 22.0;
             final columns = boardWidth >= 760 ? 4 : 3;
-            final cardWidth =
-                ((boardWidth - 64 - gap * (columns - 1)) / columns).clamp(
-                  110.0,
-                  190.0,
-                );
+            final cellWidth = (boardWidth - 64 - gap * (columns - 1)) / columns;
+            final cardWidth = cellWidth.clamp(110.0, 190.0).toDouble();
+            // Altura de una celda: portada 2:3 + marco, título (2 líneas) y
+            // etiqueta de plataforma. Una estimación algo corta solo reduce el
+            // hueco entre filas; el cartel no se recorta (Clip.none).
+            final cellHeight = (cardWidth - 18.4) * 1.5 + 98;
+            _wall = _WallGeometry(
+              columns: columns,
+              cardWidth: cardWidth,
+              cellHeight: cellHeight,
+              strideX: cellWidth + gap,
+              strideY: cellHeight + _wallRowGap,
+            );
             final selectedIndex = _selectedLibraryIndex
                 .clamp(0, items.length - 1)
                 .toInt();
             final focused = items[selectedIndex];
-            final board = SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(32, 6, 32, 30),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    alignment: WrapAlignment.start,
-                    spacing: gap,
-                    runSpacing: 34,
-                    children: [
-                      for (var index = 0; index < items.length; index++)
-                        PasteIn(
-                          index: index % columns + index ~/ columns,
-                          child: _posterCard(
-                            items[index],
-                            accentColor,
-                            index: index,
-                            width: cardWidth,
-                            selected: index == selectedIndex,
-                          ),
-                        ),
-                    ],
+            // Rejilla perezosa: solo se construyen (y decodifican portadas de)
+            // los carteles visibles, aunque la biblioteca tenga cientos.
+            final board = CustomScrollView(
+              controller: _wallScroll,
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(
+                    32,
+                    _wallTopPadding,
+                    32,
+                    30,
                   ),
-                ],
-              ),
+                  sliver: SliverGrid(
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: columns,
+                      crossAxisSpacing: gap,
+                      mainAxisSpacing: _wallRowGap,
+                      mainAxisExtent: cellHeight,
+                    ),
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      final row = index ~/ columns;
+                      final card = _posterCard(
+                        items[index],
+                        accentColor,
+                        index: index,
+                        width: cardWidth,
+                        selected: index == selectedIndex,
+                      );
+                      // La entrada "pegado en la pared" solo en las primeras
+                      // filas: en las demás se repetiría al hacer scroll.
+                      return Align(
+                        alignment: Alignment.topLeft,
+                        child: row < 4
+                            ? PasteIn(index: index % columns + row, child: card)
+                            : card,
+                      );
+                    }, childCount: items.length),
+                  ),
+                ),
+              ],
             );
             if (!wide) return board;
             return Row(
@@ -1347,45 +1438,37 @@ class LakraHomePageState extends ConsumerState<LakraHomePage> {
     required double width,
     bool selected = false,
   }) {
-    return KeyedSubtree(
-      key: _libraryTileKeys.putIfAbsent(game.id, () => GlobalKey()),
-      child: MouseRegion(
-        onEnter: (_) {
-          if (_selectedLibraryIndex != index) {
-            setState(() => _selectedLibraryIndex = index);
-          }
-        },
-        child: PosterCard(
-          game: game,
-          accentColor: accentColor,
-          selected: selected,
-          width: width,
-          dimmed: true,
-          onTap: () => setState(() => _selectedGameId = game.id),
-          onEdit: () => unawaited(_editGame(game)),
-          onToggleFavorite: () => unawaited(_toggleFavorite(game)),
-          onRemove: game.isManual
-              ? () => unawaited(_removeManualGame(game))
-              : null,
-        ),
-      ),
-    );
-  }
-
-  Widget _ticketRow(Game game, Color accentColor, {bool selected = false}) {
-    return KeyedSubtree(
-      key: _libraryTileKeys.putIfAbsent(game.id, () => GlobalKey()),
-      child: TicketRow(
+    return MouseRegion(
+      onEnter: (_) {
+        if (_selectedLibraryIndex != index) {
+          setState(() => _selectedLibraryIndex = index);
+        }
+      },
+      child: PosterCard(
         game: game,
         accentColor: accentColor,
         selected: selected,
-        onTap: () => unawaited(_launch(game)),
+        width: width,
+        dimmed: true,
+        onTap: () => setState(() => _selectedGameId = game.id),
         onEdit: () => unawaited(_editGame(game)),
         onToggleFavorite: () => unawaited(_toggleFavorite(game)),
         onRemove: game.isManual
             ? () => unawaited(_removeManualGame(game))
             : null,
       ),
+    );
+  }
+
+  Widget _ticketRow(Game game, Color accentColor, {bool selected = false}) {
+    return TicketRow(
+      game: game,
+      accentColor: accentColor,
+      selected: selected,
+      onTap: () => unawaited(_launch(game)),
+      onEdit: () => unawaited(_editGame(game)),
+      onToggleFavorite: () => unawaited(_toggleFavorite(game)),
+      onRemove: game.isManual ? () => unawaited(_removeManualGame(game)) : null,
     );
   }
 

@@ -65,7 +65,7 @@ final filteredGamesProvider = Provider<AsyncValue<List<Game>>>((ref) {
         : items;
     if (selectedTag.isNotEmpty && selectedTag.toLowerCase() != 'all') {
       final normalizedTag = selectedTag.toLowerCase();
-      filtered = items.where((game) {
+      filtered = filtered.where((game) {
         final tags = game.tags.map((tag) => tag.toLowerCase());
         return tags.any(
           (tag) => tag == normalizedTag || tag.contains(normalizedTag),
@@ -108,12 +108,14 @@ double _matchScore(String name, String query) {
   if (normalized.startsWith(query)) return 0.1;
   if (normalized.contains(query)) return 0.2;
 
+  // Se compara por runas (no por unidades UTF-16): con emoji o caracteres
+  // fuera del BMP, query.length no coincide con el número de runas.
   var queryIndex = 0;
   final queryRunes = query.runes.toList();
   for (final character in normalized.runes) {
     if (character == queryRunes[queryIndex]) {
       queryIndex++;
-      if (queryIndex == query.length) return 0.6;
+      if (queryIndex == queryRunes.length) return 0.6;
     }
   }
   return 1.0;

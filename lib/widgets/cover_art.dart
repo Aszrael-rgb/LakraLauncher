@@ -39,13 +39,16 @@ class CoverArt extends StatefulWidget {
 class _CoverArtState extends State<CoverArt> {
   ImageStream? _stream;
   ImageStreamListener? _listener;
+  ImageProvider? _resolvedImage;
   double? _aspect;
   bool _failed = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _resolve();
+    // Solo se vuelve a resolver si cambia la imagen: cualquier cambio de
+    // dependencias (tema, MediaQuery…) reiniciaba la carga y parpadeaba.
+    if (_resolvedImage != widget.image) _resolve();
   }
 
   @override
@@ -58,6 +61,7 @@ class _CoverArtState extends State<CoverArt> {
     _detach();
     _aspect = null;
     _failed = false;
+    _resolvedImage = widget.image;
     final stream = widget.image.resolve(createLocalImageConfiguration(context));
     _listener = ImageStreamListener(
       (info, _) {
