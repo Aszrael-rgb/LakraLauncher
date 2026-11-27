@@ -252,7 +252,7 @@ docs/images/                           Banner y diagramas de este README
 - Inspiración de interfaz: los menús de calle de *Def Jam: Fight for NY* y el modo Big Picture de Steam.
 - Fuente UnifrakturCook (SIL Open Font License), con su licencia en `windows/runner/resources/`.
 
-**Licencia:** aún no se ha definido ninguna. Mientras no exista un archivo `LICENSE`, todos los derechos quedan reservados por el autor.
+**Licencia:** propietaria, solo visualización. Consulta el archivo [LICENSE](LICENSE) para los términos completos y el aviso legal de la web.
 
 <div align="center">
 

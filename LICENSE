@@ -1,0 +1,104 @@
+Copyright (c) 2026 the Lakra author(s). All rights reserved.
+
+PROPRIETARY LICENSE (VIEW ONLY)
+
+1. Definitions
+
+1.1 "Software" means Lakra Launcher, the Local Catalog Service, the installer
+    and auto-update pipeline, their source code and documentation, the
+    designs, graphics and artwork, the Lakra name and logo, and the website
+    in the website/ folder.
+
+1.2 "Author" means the copyright holder(s) named above.
+
+1.3 "You" means the person or entity exercising rights under this license.
+
+2. Permission to view
+
+You may view and read the source code of the Software for personal
+evaluation and learning only.
+
+3. Restrictions
+
+Unless the Author gives prior written permission, you may NOT:
+
+a) copy, reproduce, modify or create derivative works of the Software, in
+   whole or in part;
+b) distribute, publish, sublicense, sell, rent or otherwise make the
+   Software available to others, including by hosting it elsewhere;
+c) run, install or use the Software for any purpose other than the
+   personal evaluation allowed in section 2;
+d) use the Software's name, logo or visual identity to imply endorsement
+   by, or affiliation with, the Author; or
+e) remove or alter copyright, license or attribution notices.
+
+4. GitHub
+
+Nothing in this license limits any right that GitHub's Terms of Service
+give you to view or fork public repositories hosted on GitHub. A fork is
+still the Software and remains subject to this license: it may be viewed
+only, and not used, modified or distributed.
+
+5. Contributions
+
+If you submit code, documentation or other material to the Author (for
+example, as a pull request), you confirm that you have the right to do so
+and you grant the Author a non-exclusive, worldwide, perpetual,
+irrevocable, royalty-free license to use, reproduce, modify, distribute and
+sublicense that material as part of the Software. You keep ownership of
+your contribution unless you and the Author agree otherwise in writing.
+
+6. Third-party components
+
+The Software includes third-party components that remain under their own
+licenses. Those licenses govern those components:
+
+- UnifrakturCook font, Copyright (c) 2010 j. 'mach' wust and (c) 2009
+  Peter Wiegel, SIL Open Font License 1.1 (see
+  windows/runner/resources/UnifrakturCook-OFL.txt and
+  website/assets/UnifrakturCook-OFL.txt).
+- Flutter and Dart SDK packages, under BSD-3-Clause and other open-source
+  licenses listed in each package.
+- Python packages listed in backend/requirements.txt, under their own
+  licenses.
+
+7. Third-party names and content
+
+Steam, Epic Games, EA, GOG, Battle.net, Rockstar Games and other product
+names are trademarks of their respective owners. The Author is not
+affiliated with or endorsed by any of them.
+
+Game titles, artwork, cover images and other content that the Software
+retrieves from third-party sources belong to their respective owners. This
+license does not grant any right to that content.
+
+8. Warranty and limitation of liability
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT.
+
+TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE AUTHOR SHALL NOT BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT
+OR OTHERWISE, ARISING FROM OR IN CONNECTION WITH THE SOFTWARE OR ITS USE.
+
+9. Termination
+
+Any use that breaches this license ends your permission to view the
+Software. Sections 3, 7, 8, 9, 10 and 11 survive termination.
+
+10. Governing law
+
+This license is governed by the laws of [JURISDICTION: to be chosen by the
+Author]. [VERIFY with a qualified lawyer before relying on this clause.]
+
+11. Severability and entire agreement
+
+If any provision of this license is unenforceable, the rest of it remains
+in effect. This license is the entire agreement between you and the Author
+about the Software and replaces any earlier notice on the same subject. If
+the website's legal notice conflicts with this license, this license
+controls.
+
+Questions about this license: open an issue at
+https://github.com/Aszrael-rgb/LakraLauncher

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lakra: software projects</title>
+  <meta name="description" content="Lakra builds Windows software: a game launcher with a Big Picture mode, a local catalog service and a self-updating installer.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="progress" aria-hidden="true"></div>
+  <div class="cursor" aria-hidden="true"></div>
+
+  <header class="nav">
+    <a class="brand" href="#top" aria-label="Lakra home">Lakra</a>
+    <nav aria-label="Main">
+      <a href="#projects">Projects</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-bricks" aria-hidden="true"></div>
+      <h1 id="hero-title" class="hero-title" aria-label="Lakra">
+        <span class="letter" style="--i:0">L</span><span class="letter" style="--i:1">a</span><span class="letter" style="--i:2">k</span><span class="letter" style="--i:3">r</span><span class="letter" style="--i:4">a</span>
+      </h1>
+      <p class="hero-lede">We build Windows software that feels like a street wall: loud, tactile and made to be used every day.</p>
+      <a class="hero-cta" href="#projects">See the work</a>
+      <div class="hero-sticker" aria-hidden="true">Windows 10 / 11</div>
+    </section>
+
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track">
+        <span>Launcher</span><span>Big Picture</span><span>Local catalog</span><span>Auto-update</span><span>Installer</span><span>Gamepad</span>
+        <span>Launcher</span><span>Big Picture</span><span>Local catalog</span><span>Auto-update</span><span>Installer</span><span>Gamepad</span>
+      </div>
+    </div>
+
+    <section id="projects" class="projects" aria-labelledby="projects-title">
+      <h2 id="projects-title" class="section-title">Projects</h2>
+
+      <article id="lakra-launcher" class="project poster" style="--accent:#F28C28">
+        <div class="poster-body reveal">
+          <p class="project-meta">Desktop app · Flutter · Dart · C++</p>
+          <h3 class="project-name">Lakra Launcher</h3>
+          <p>One library for every game on your PC. It reads Steam, Epic, EA, GOG, Battle.net and Rockstar installs, plus the games you add yourself, and shows them as posters on a brick wall.</p>
+          <ul class="facts">
+            <li>Big Picture mode with full gamepad navigation</li>
+            <li>Fuzzy search, favourites and genre filters</li>
+            <li>Animated poster wall and sliding detail panel</li>
+            <li>Reduced-motion setting, native window controls</li>
+          </ul>
+        </div>
+        <div class="poster-visual" data-tilt aria-hidden="true">
+          <div class="poster-card">
+            <span class="card-stamp">Big Picture</span>
+            <span class="card-title">LAKRA</span>
+          </div>
+        </div>
+      </article>
+
+      <article id="catalog-service" class="project poster flip" style="--accent:#3FA34D">
+        <div class="poster-body reveal">
+          <p class="project-meta">Local service · FastAPI · SQLite</p>
+          <h3 class="project-name">Local Catalog Service</h3>
+          <p>A small sidecar that runs beside the launcher. It keeps the store catalog in a local database and only answers on the loopback address, behind a token that changes on every launch.</p>
+          <ul class="facts">
+            <li>Listens on 127.0.0.1 only</li>
+            <li>Per-launch bearer token with constant-time checks</li>
+            <li>Strict input validation and HTTPS-only links</li>
+            <li>Packaged into a single executable with PyInstaller</li>
+          </ul>
+        </div>
+        <div class="poster-visual" data-tilt aria-hidden="true">
+          <div class="poster-card">
+            <span class="card-stamp">Local only</span>
+            <span class="card-title">127.0.0.1</span>
+          </div>
+        </div>
+      </article>
+
+      <article id="installer" class="project poster" style="--accent:#F4E8D0">
+        <div class="poster-body reveal">
+          <p class="project-meta">Release pipeline · Inno Setup · GitHub Actions</p>
+          <h3 class="project-name">Installer and Auto-Update</h3>
+          <p>Every version is built in the cloud, packed into a Windows installer and published with a SHA-256 checksum. The launcher checks for new releases and only installs a download that matches it.</p>
+          <ul class="facts">
+            <li>Per-user install, no administrator rights needed</li>
+            <li>Tag-driven releases with version validation</li>
+            <li>Checksum verified before any update runs</li>
+          </ul>
+        </div>
+        <div class="poster-visual" data-tilt aria-hidden="true">
+          <div class="poster-card">
+            <span class="card-stamp">v1.x</span>
+            <span class="card-title">SETUP</span>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section id="contact" class="contact" aria-labelledby="contact-title">
+      <div class="reveal">
+        <h2 id="contact-title" class="section-title">Let's talk</h2>
+        <p class="contact-lede">Have a project in mind, or want to use something we built? Get in touch.</p>
+        <a class="hero-cta" href="mailto:hello@example.com">hello@example.com</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>&copy; 2026 the Lakra author(s). All rights reserved.</p>
+    <p>
+      <a href="legal.html">Legal notice and license</a> ·
+      <a href="../LICENSE">LICENSE</a>
+    </p>
+    <p class="fine">Steam, Epic Games, EA, GOG, Battle.net and Rockstar Games are trademarks of their owners. Lakra is not affiliated with them.</p>
+  </footer>
+
+  <script src="main.js" defer></script>
+</body>
+</html>
