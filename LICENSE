@@ -55,7 +55,6 @@ licenses. Those licenses govern those components:
 
 - UnifrakturCook font, Copyright (c) 2010 j. 'mach' wust and (c) 2009
   Peter Wiegel, SIL Open Font License 1.1 (see
-  windows/runner/resources/UnifrakturCook-OFL.txt and
   website/assets/UnifrakturCook-OFL.txt).
 - Flutter and Dart SDK packages, under BSD-3-Clause and other open-source
   licenses listed in each package.

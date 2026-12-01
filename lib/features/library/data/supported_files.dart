@@ -1,0 +1,35 @@
+/// Archivos que se pueden añadir como juego "normal".
+const launchableExtensions = ['exe', 'lnk', 'url', 'bat', 'cmd'];
+
+/// Archivos de ROM que ofrece el selector al añadir un juego de emulador.
+const romExtensions = [
+  'bin',
+  'chd',
+  'cia',
+  'cue',
+  'cso',
+  'fds',
+  'gb',
+  'gba',
+  'gbc',
+  'iso',
+  'md',
+  'nds',
+  'n64',
+  'nes',
+  'pce',
+  'pbp',
+  'rom',
+  'rvz',
+  'sfc',
+  'smc',
+  'sms',
+  'wbfs',
+  'wud',
+  'wux',
+  'zip',
+  '7z',
+  '3ds',
+  'z64',
+  'v64',
+];

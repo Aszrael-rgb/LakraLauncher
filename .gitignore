@@ -29,9 +29,7 @@ venv/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
-/backend/build/*
-!/backend/build/corner-catalog-api.spec
-!/backend/build/entry.py
+/backend/build/
 /backend/dist/
 /backend/*.spec
 /backend/*.db
@@ -46,9 +44,6 @@ node_modules/
 .env.*
 !.env.example
 
-# Archivos temporales y de vista previa
-/lakra_preview_*.png
-
 # Logs y archivos del sistema
 *.log
 .DS_Store
@@ -57,9 +52,6 @@ desktop.ini
 
 # Paquetes de entrega
 /dist/
-
-# Recursos retirados del diseño (ya no se empaquetan)
-/assets/images/mascots/
 
 # Scrapers de sitios de descargas: no se publican en el repositorio
 /backend/app/scrapers/

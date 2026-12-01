@@ -40,6 +40,10 @@ Name: "{autodesktop}\LakraLauncher"; Filename: "{app}\lakra_launcher.exe"; Tasks
 [Run]
 Filename: "{app}\lakra_launcher.exe"; Description: "Iniciar LakraLauncher"; Flags: postinstall nowait skipifsilent
 
+[UninstallRun]
+; Tarea de inicio con Windows que registra la aplicación.
+Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""LakraLauncher ({username})"" /F"; Flags: runhidden; RunOnceId: "DeleteStartupTask"
+
 [Code]
 procedure CurStepChanged(CurStep: TSetupStep);
 var

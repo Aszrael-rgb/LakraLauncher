@@ -8,6 +8,12 @@
 
 #include "win32_window.h"
 
+// Mensaje con el que una segunda instancia pide a la primera que se muestre.
+inline UINT ShowLauncherMessage() {
+  static const UINT message = ::RegisterWindowMessageW(L"LakraLauncherShow");
+  return message;
+}
+
 // A window that does nothing but host a Flutter view.
 class FlutterWindow : public Win32Window {
  public:

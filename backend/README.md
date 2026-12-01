@@ -8,7 +8,7 @@ Build the bundled service from the repository root with:
 
 ```powershell
 python -m pip install -r backend/requirements.txt
-npm run build:catalog-backend
+python -m PyInstaller --clean --noconfirm backend/packaging/corner-catalog-api.spec
 ```
 
 This service is started automatically by the Flutter app for the Steam, GOG,

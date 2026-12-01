@@ -9,6 +9,22 @@
 
 #include "flutter/generated_plugin_registrant.h"
 
+namespace {
+
+// Temporizador que oculta el popup cuando otra aplicación pasa al frente.
+constexpr UINT_PTR kHideOnBlurTimer = 0x4C4D;
+constexpr UINT kHideOnBlurDelayMs = 150;
+
+// Los diálogos propios (selector de archivos, menú de la bandeja) pertenecen a
+// este proceso y no deben ocultar el popup.
+bool ForegroundBelongsToThisProcess() {
+  DWORD process_id = 0;
+  ::GetWindowThreadProcessId(::GetForegroundWindow(), &process_id);
+  return process_id == ::GetCurrentProcessId();
+}
+
+}  // namespace
+
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
 
@@ -32,19 +48,25 @@ bool FlutterWindow::OnCreate() {
   RegisterPlugins(flutter_controller_->engine());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
-  // Sin barra de título nativa: la app dibuja la suya. Se conserva el marco
-  // redimensionable, el menú del sistema y los botones de la barra de tareas.
+  // Popup sin barra de título ni botones de minimizar o maximizar. Como
+  // ventana de herramienta no aparece en la barra de tareas ni en Alt+Tab.
   {
     HWND hwnd = GetHandle();
     LONG_PTR style = GetWindowLongPtr(hwnd, GWL_STYLE);
-    SetWindowLongPtr(hwnd, GWL_STYLE, style & ~static_cast<LONG_PTR>(WS_CAPTION));
+    SetWindowLongPtr(hwnd, GWL_STYLE,
+                     style & ~static_cast<LONG_PTR>(WS_CAPTION | WS_SYSMENU |
+                                                    WS_MINIMIZEBOX |
+                                                    WS_MAXIMIZEBOX));
+    LONG_PTR ex_style = GetWindowLongPtr(hwnd, GWL_EXSTYLE);
+    SetWindowLongPtr(hwnd, GWL_EXSTYLE,
+                     (ex_style | WS_EX_TOOLWINDOW) &
+                         ~static_cast<LONG_PTR>(WS_EX_APPWINDOW));
     SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
                  SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE |
                      SWP_FRAMECHANGED);
   }
 
-  // La ventana se muestra desde Dart (window_manager) cuando está lista, como
-  // una aplicación normal: no se oculta tras el primer frame.
+  // La ventana nace oculta: solo Dart (window_manager) la muestra.
 
   // Flutter can complete the first frame before the "show window" callback is
   // registered. The following call ensures a frame is pending to ensure the
@@ -66,7 +88,29 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
-  if (message == kShowLauncherFromGamepadMessage && flutter_controller_) {
+  if (message == WM_SYSCOMMAND) {
+    // Win+Abajo o Win+Arriba no deben minimizar ni maximizar el popup.
+    const WPARAM command = wparam & 0xFFF0;
+    if (command == SC_MINIMIZE) {
+      ::ShowWindow(hwnd, SW_HIDE);
+      return 0;
+    }
+    if (command == SC_MAXIMIZE) return 0;
+  }
+  if (message == WM_ACTIVATE && LOWORD(wparam) == WA_INACTIVE) {
+    ::SetTimer(hwnd, kHideOnBlurTimer, kHideOnBlurDelayMs, nullptr);
+  }
+  if (message == WM_TIMER && wparam == kHideOnBlurTimer) {
+    ::KillTimer(hwnd, kHideOnBlurTimer);
+    // Con un diálogo modal abierto la ventana está deshabilitada: se conserva.
+    if (::IsWindowEnabled(hwnd) && !ForegroundBelongsToThisProcess()) {
+      ::ShowWindow(hwnd, SW_HIDE);
+    }
+    return 0;
+  }
+  if ((message == kShowLauncherFromGamepadMessage ||
+       message == ShowLauncherMessage()) &&
+      flutter_controller_) {
     flutter::MethodChannel<> gamepad_channel(
         flutter_controller_->engine()->messenger(),
         "lakra_launcher/gamepad",

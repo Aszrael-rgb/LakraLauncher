@@ -13,6 +13,22 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     CreateAndAttachConsole();
   }
 
+  // Una sola instancia: abrir el programa otra vez muestra la que ya está en
+  // segundo plano. El sistema libera el mutex cuando termina el proceso.
+  ::CreateMutexW(nullptr, FALSE, L"Local\\LakraLauncherInstance");
+  if (::GetLastError() == ERROR_ALREADY_EXISTS) {
+    HWND existing = ::FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW",
+                                  L"Lakra Launcher");
+    if (existing != nullptr &&
+        ::wcsstr(command_line, L"--minimized") == nullptr) {
+      DWORD process_id = 0;
+      ::GetWindowThreadProcessId(existing, &process_id);
+      ::AllowSetForegroundWindow(process_id);
+      ::PostMessageW(existing, ShowLauncherMessage(), 0, 0);
+    }
+    return EXIT_SUCCESS;
+  }
+
   // Initialize COM, so that it is available for use in the library and/or
   // plugins.
   ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);

@@ -22,7 +22,7 @@ Tu biblioteca de Steam, Epic, EA, GOG, Battle.net, Rockstar y juegos propios en 
 >
 > - **Pide permisos de administrador (UAC)** cada vez que arranca. Todo lo que lances desde Lakra hereda esos permisos.
 > - **Añade solo `.bat` y `.cmd` de confianza.** Se ejecutan con permisos de administrador.
-> - **Se inicia con Windows de forma predeterminada.** Escribe en `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. Puedes desactivarlo en *Configuración*.
+> - **Se inicia con Windows siempre, oculto.** Crea la tarea `LakraLauncher (tu usuario)` en el Programador de tareas (o, si no puede, escribe en `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`). Para desactivarlo, deshabilita esa tarea.
 > - **Solo Windows 10 u 11 (64 bits).** No hay versión para Linux ni macOS.
 > - Windows SmartScreen o tu antivirus pueden avisar porque el ejecutable no está firmado. Es normal en proyectos sin certificado.
 > - Si Steam o Epic ya estaban abiertos sin permisos elevados, ciérralos antes de lanzar un juego desde Lakra.
@@ -45,7 +45,7 @@ Tu biblioteca de Steam, Epic, EA, GOG, Battle.net, Rockstar y juegos propios en 
 
 ## Qué es
 
-Lakra Launcher reúne los juegos instalados en tu PC y los muestra como **carteles pegados en una pared de ladrillo**, con un panel tipo persiana de garaje para el juego enfocado. Funciona como cualquier programa de Windows: ventana con minimizar, maximizar y cerrar, botón en la barra de tareas y acceso directo en el escritorio. Si conectas un mando, un gesto lo convierte en una pantalla de salón (**Big Picture**).
+Lakra Launcher reúne los juegos instalados en tu PC y los muestra como **carteles pegados en una pared de ladrillo**, con un panel tipo persiana de garaje para el juego enfocado. Vive en segundo plano como un popup: sin botón en la barra de tareas, se abre con `Alt + Espacio` y se oculta al hacer clic fuera. Si conectas un mando, un gesto lo convierte en una pantalla de salón (**Big Picture**).
 
 Es un proyecto escolar de Desarrollo de Aplicaciones y Ciberseguridad, hecho con **Flutter** y un runner nativo en C++ para el mando y las ventanas de Windows.
 
@@ -81,14 +81,14 @@ Estos esquemas muestran cómo se organiza la interfaz.
 | 🛒 **La tienda de la esquina** | Catálogo público de Steam o un feed JSON propio. Solo fichas y portadas. |
 | 🧱 **Pared con relieve** | Ladrillos con luz y sombra propias, juntas hundidas, grietas, desconchones, humedad y restos de carteles, iluminados por un foco. |
 | ✨ **Animaciones** | La luz parpadea al encenderse, los carteles se “pegan” con rebote y se inclinan en 3D hacia el cursor, el marcador se dibuja al seleccionar, la persiana sube con sus piezas escalonadas y las pestañas y el modo Big Picture entran con transición. Hay opción de **reducir animaciones**. |
-| 🪟 **Ventana normal** | Minimizar, maximizar y cerrar arriba a la derecha, botón en la barra de tareas y acceso directo desde Ajustes. `Alt + Espacio` la trae al frente. |
+| 🪟 **Popup en segundo plano** | Sin botones de ventana ni icono en la barra de tareas. Arranca oculto con Windows y vive en el icono junto al reloj. |
 
 ## Controles
 
 | Acción | Teclado y ratón | Mando |
 | --- | --- | --- |
-| Traer al frente | `Alt + Espacio` · `Alt + Mayús + Espacio` · barra de tareas o bandeja | `LB + RB` |
-| Minimizar / maximizar / cerrar | Botones arriba a la derecha | — |
+| Mostrar u ocultar | `Alt + Espacio` · `Alt + Mayús + Espacio` · icono junto al reloj | `LB + RB` |
+| Ocultar · salir | `Esc`, `Alt + F4` o clic fuera · menú del icono → *Salir* | — |
 | Volver atrás | Botón **VOLVER** | `B` |
 | Moverse entre juegos | Pasar el cursor sobre el cartel | Cruceta o stick izquierdo |
 | Abrir la ficha / jugar | Clic en el cartel abre la ficha · botón **JUGAR** · `Enter` en la búsqueda lanza el primer resultado | `A` abre la ficha; `A` de nuevo lanza el juego |
@@ -100,7 +100,7 @@ Estos esquemas muestran cómo se organiza la interfaz.
 | En Big Picture: favoritos / biblioteca | `↑` / `↓` | `↑` / `↓` |
 
 > [!NOTE]
-> Si Gemini u otra aplicación ya usa `Alt + Espacio`, Lakra registra automáticamente `Alt + Mayús + Espacio`.
+> Si Gemini u otra aplicación ya usa `Alt + Espacio`, usa `Alt + Mayús + Espacio`.
 
 ## De dónde salen tus juegos
 
@@ -187,28 +187,22 @@ El ejecutable queda en `build\windows\x64\runner\Release\`.
 
 <img src="docs/images/architecture.svg" alt="Arquitectura: app Flutter, runner nativo en C++, tiendas locales y catálogos web" width="100%">
 
+> **¿Quieres cambiar algo?** La [guía de cambios](docs/GUIA.md) dice en qué archivo está cada color, texto y función.
+
 ```text
 lib/
-├── main.dart · desktop_shell.dart     Arranque, ventana, atajo global y bandeja
-├── models/                            Game, plataformas y ajustes
-├── providers/                         Estado con Riverpod (biblioteca, filtros, modo, ajustes)
-├── services/                          Escáner, lanzador, metadatos de Steam,
-│                                      fuentes de catálogo, mando, inicio con Windows
-├── theme/                             Paleta, tipografías y tokens de movimiento
-└── widgets/
-    ├── wall_header.dart               Cabecera: título, pestañas, búsqueda, acciones
-    ├── poster_card.dart               Cartel del muro
-    ├── featured_door.dart             Persiana con el juego enfocado
-    ├── big_picture_screen.dart        Modo Big Picture
-    ├── corner_store_screen.dart       La tienda de la esquina
-    ├── game_detail_view.dart          Ficha del juego
-    ├── cover_art.dart                 Portadas centradas y completas
-    ├── window_controls.dart           Minimizar, maximizar y cerrar
-    └── paper_kit.dart                 Papel, cinta, pegatinas, ladrillo y sombras
-windows/runner/                        Runner C++: sondeo XInput y ventana
-backend/                               Servicio local opcional (FastAPI + SQLite)
-test/                                  Pruebas de ajustes, metadatos, catálogo y UI
-docs/images/                           Banner y diagramas de este README
+├── main.dart            Arranque
+├── app/                 Ventana, bandeja, atajos globales y MaterialApp
+├── config/              Nombre, tamaño de ventana y atajos
+├── theme/               Todos los colores, fuentes, sombras y duraciones
+├── shared/              Papel, pegatinas, animaciones y mando
+└── features/            home · library · game_detail · big_picture · store · settings · updates
+windows/runner/          Runner C++: sondeo XInput y ventana
+backend/                 Servicio local de catálogos (FastAPI + SQLite) y su empaquetado
+installer/ · tool/       Instalador y versión portable
+website/                 Web del proyecto
+test/                    Pruebas, con la misma estructura que lib/
+docs/                    Guía de cambios, banner y diagramas
 ```
 
 **Detalles técnicos que importan**
@@ -216,7 +210,7 @@ docs/images/                           Banner y diagramas de este README
 - El mando se lee con **XInput** desde el runner nativo, incluso con la ventana oculta, y se envía a Flutter por un `MethodChannel`.
 - La navegación entre carteles es **espacial**: como tienen tamaños distintos, se elige el vecino más cercano según su posición real en pantalla.
 - La biblioteca se actualiza con **Riverpod**; los filtros y la búsqueda son proveedores derivados.
-- Hay un servicio **FastAPI** local en `backend/` (solo `127.0.0.1`, con token y validación HTTPS). **Todavía no está conectado a la app Flutter.** Consulta [`backend/README.md`](backend/README.md).
+- Hay un servicio **FastAPI** local en `backend/` (solo `127.0.0.1`, con token y validación HTTPS). La app lo arranca sola para los catálogos locales de la tienda. Consulta [`backend/README.md`](backend/README.md).
 
 ## Privacidad y seguridad
 
@@ -231,7 +225,7 @@ docs/images/                           Banner y diagramas de este README
 | Problema | Qué hacer |
 | --- | --- |
 | No pasa nada al pulsar `Alt + Espacio` | Otra aplicación lo usa. Prueba `Alt + Mayús + Espacio` o el icono de la bandeja. |
-| Al iniciar sesión solo veo el botón en la barra de tareas | Es normal: con el inicio de Windows arranca minimizado. Haz clic en el botón. |
+| Al iniciar sesión no veo nada | Es normal: arranca oculto. Pulsa `Alt + Espacio` o abre el icono junto al reloj (puede estar en los iconos ocultos). |
 | Falta un juego | Los de EA, GOG, Battle.net y Rockstar dependen del registro. Añádelo con el botón `+`. |
 | Una portada sale mal | Usa el lápiz del cartel para elegir otra imagen o buscarla en Steam. |
 | La tienda dice “TimeoutException” | Revisa tu conexión o el cortafuegos; la tienda necesita llegar a Steam. |
@@ -250,7 +244,7 @@ docs/images/                           Banner y diagramas de este README
 
 - [Flutter](https://flutter.dev) · [Riverpod](https://riverpod.dev) · [window_manager](https://pub.dev/packages/window_manager) · [hotkey_manager](https://pub.dev/packages/hotkey_manager) · [tray_manager](https://pub.dev/packages/tray_manager)
 - Inspiración de interfaz: los menús de calle de *Def Jam: Fight for NY* y el modo Big Picture de Steam.
-- Fuente UnifrakturCook (SIL Open Font License), con su licencia en `windows/runner/resources/`.
+- Fuente UnifrakturCook (SIL Open Font License) en la web, con su licencia en `website/assets/`.
 
 **Licencia:** propietaria, solo visualización. Consulta el archivo [LICENSE](LICENSE) para los términos completos y el aviso legal de la web.
 
