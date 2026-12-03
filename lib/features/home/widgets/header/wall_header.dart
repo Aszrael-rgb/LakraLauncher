@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lakra_launcher/app/launch_options.dart';
 
 import 'package:lakra_launcher/features/home/widgets/header/header_brand.dart';
 import 'package:lakra_launcher/features/home/widgets/header/header_search.dart';
@@ -32,6 +33,7 @@ class WallHeader extends StatelessWidget {
     required this.onAdd,
     required this.onBigPicture,
     required this.onSettings,
+    required this.onDownloads,
     required this.genreLabel,
     required this.onGenre,
     required this.viewMode,
@@ -53,6 +55,7 @@ class WallHeader extends StatelessWidget {
   final VoidCallback onAdd;
   final VoidCallback onBigPicture;
   final VoidCallback onSettings;
+  final VoidCallback onDownloads;
   final String genreLabel;
   final VoidCallback onGenre;
   final GameViewMode viewMode;
@@ -133,6 +136,13 @@ class WallHeader extends StatelessWidget {
                         onPressed: onBigPicture,
                       ),
                       const SizedBox(width: 8),
+                      if (LaunchOptions.isPortable)
+                        GritButton(
+                          tooltip: 'Gestor de descargas',
+                          icon: Icons.download_for_offline_outlined,
+                          onPressed: onDownloads,
+                        ),
+                      if (LaunchOptions.isPortable) const SizedBox(width: 8),
                       GritButton(
                         tooltip: 'Configuración',
                         icon: Icons.settings_outlined,

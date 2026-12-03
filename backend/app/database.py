@@ -3,6 +3,10 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
+# Bump when the scrapers change what they store, so old caches are rebuilt.
+CATALOG_CACHE_VERSION = 2
+CATALOG_CACHE_MAX_AGE_HOURS = 12
+
 
 def database_path() -> Path:
     data_directory = Path(
@@ -44,6 +48,15 @@ def init_db() -> None:
             "CREATE INDEX IF NOT EXISTS idx_catalog_source_title "
             "ON catalog_items(source_id, normalized_title)"
         )
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS catalog_sources (
+                source_id TEXT PRIMARY KEY,
+                cache_version INTEGER NOT NULL,
+                refreshed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
         connection.commit()
     finally:
         connection.close()
@@ -72,6 +85,16 @@ def replace_catalog(source_id: str, source_name: str, games: list[dict[str, Any]
                 )
                 for game in games
             ],
+        )
+        connection.execute(
+            """
+            INSERT INTO catalog_sources (source_id, cache_version, refreshed_at)
+            VALUES (?, ?, CURRENT_TIMESTAMP)
+            ON CONFLICT(source_id) DO UPDATE SET
+                cache_version = excluded.cache_version,
+                refreshed_at = excluded.refreshed_at
+            """,
+            (source_id, CATALOG_CACHE_VERSION),
         )
         connection.commit()
     finally:
@@ -107,6 +130,24 @@ def get_catalog(
         }
         for row in rows
     ]
+
+
+def is_catalog_stale(source_id: str) -> bool:
+    """True when the cache was written by older scrapers or is too old."""
+    connection = connect()
+    try:
+        row = connection.execute(
+            """
+            SELECT cache_version,
+                   refreshed_at < datetime('now', ?) AS expired
+            FROM catalog_sources
+            WHERE source_id = ?
+            """,
+            (f"-{CATALOG_CACHE_MAX_AGE_HOURS} hours", source_id),
+        ).fetchone()
+    finally:
+        connection.close()
+    return row is None or row["cache_version"] != CATALOG_CACHE_VERSION or bool(row["expired"])
 
 
 def escape_like(value: str) -> str:

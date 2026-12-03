@@ -24,6 +24,7 @@ import 'package:lakra_launcher/features/settings/settings_dialog.dart';
 import 'package:lakra_launcher/features/store/corner_store_screen.dart';
 import 'package:lakra_launcher/features/updates/launcher_update_service.dart';
 import 'package:lakra_launcher/features/updates/update_prompt.dart';
+import 'package:lakra_launcher/features/updates/download_manager_dialog.dart';
 import 'package:lakra_launcher/shared/animations/lights_on_overlay.dart';
 import 'package:lakra_launcher/shared/input/gamepad_input.dart';
 import 'package:lakra_launcher/shared/widgets/gamepad_keyboard.dart';
@@ -294,6 +295,8 @@ class LakraHomePageState extends ConsumerState<LakraHomePage> {
                           const WindowDragStrip(),
                           Expanded(
                             child: BigPictureScreen(
+                              onDownloads: () =>
+                                  showDownloadManager(context, _updateService),
                               onExit: () =>
                                   unawaited(_setMode(LauncherMode.desktop)),
                               onLaunch: (game) => unawaited(_launch(game)),
@@ -378,6 +381,7 @@ class LakraHomePageState extends ConsumerState<LakraHomePage> {
       onAdd: _actions.addGames,
       onBigPicture: () => unawaited(_setMode(LauncherMode.bigPicture)),
       onSettings: _openSettings,
+      onDownloads: () => showDownloadManager(context, _updateService),
       genreLabel: selectedTag == 'All'
           ? 'Géneros · ${tags.length}'
           : selectedTag,

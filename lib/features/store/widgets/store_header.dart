@@ -11,7 +11,6 @@ class StoreHeader extends StatelessWidget {
   const StoreHeader({
     super.key,
     required this.selected,
-    required this.hasFeed,
     required this.onSelect,
     required this.searchField,
     this.onBack,
@@ -19,8 +18,6 @@ class StoreHeader extends StatelessWidget {
 
   final CatalogChoice selected;
 
-  /// Si ya hay una URL de feed configurada.
-  final bool hasFeed;
   final ValueChanged<CatalogChoice> onSelect;
   final Widget searchField;
   final VoidCallback? onBack;
@@ -93,13 +90,9 @@ class StoreHeader extends StatelessWidget {
   }
 
   Widget _button(CatalogChoice choice) {
-    // El botón del feed lleva puntos suspensivos mientras no tenga URL.
-    final label = choice == CatalogChoice.feed && !hasFeed
-        ? '${choice.label}…'
-        : choice.label;
     return StickerButton(
       tooltip: choice.tooltip,
-      label: label,
+      label: choice.label,
       fill: choice == selected
           ? StoreStyle.sourceButtonSelected
           : StoreStyle.sourceButton,

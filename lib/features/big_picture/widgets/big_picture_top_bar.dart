@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lakra_launcher/app/launch_options.dart';
 
 import 'package:lakra_launcher/features/big_picture/widgets/big_picture_pill.dart';
 import 'package:lakra_launcher/shared/widgets/label_strip.dart';
@@ -15,12 +16,14 @@ class BigPictureTopBar extends StatelessWidget {
     required this.favoritesOnly,
     required this.now,
     required this.count,
+    required this.onDownloads,
   });
 
   final String query;
   final bool favoritesOnly;
   final DateTime now;
   final int count;
+  final VoidCallback onDownloads;
 
   @override
   Widget build(BuildContext context) {
@@ -61,6 +64,18 @@ class BigPictureTopBar extends StatelessWidget {
               ),
             ),
           ),
+          if (LaunchOptions.isPortable)
+            Transform.rotate(
+              angle: 0.04,
+              child: IconButton(
+                tooltip: 'Gestor de descargas',
+                onPressed: onDownloads,
+                icon: const Icon(
+                  Icons.download_for_offline_rounded,
+                  color: BigPictureStyle.badgeText,
+                ),
+              ),
+            ),
           Transform.rotate(
             angle: 0.04,
             child: Sticker(

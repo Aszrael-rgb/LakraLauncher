@@ -8,6 +8,7 @@ import 'package:lakra_launcher/app/window_setup.dart';
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   LaunchOptions.startHidden = args.contains(LaunchOptions.hiddenFlag);
+  LaunchOptions.isPortable = args.contains(LaunchOptions.portableFlag);
   await setUpWindow();
   runApp(const ProviderScope(child: LakraLauncherApp()));
 }

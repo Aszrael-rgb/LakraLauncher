@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "skills": {
+    "legal-advisor": {
+      "source": "sickn33/agentic-awesome-skills",
+      "commit": "560a2b034d8ce3eb90445841ab6a53df7132926a",
+      "sourceType": "github",
+      "skillPath": "skills/legal-advisor/SKILL.md",
+      "computedHash": "e7beeba99842dc289af565579ccdd3a2eab4565ee5f735d286623b5ec16dc1d4"
+    },
+    "legal-writing": {
+      "source": "anthropics/claude-for-legal",
+      "commit": "4a6c651889c97cc9140580363c73e0eb17379c2b",
+      "sourceType": "github",
+      "skillPath": "law-student/skills/legal-writing/SKILL.md",
+      "computedHash": "f9be8cedcbd0fd74d0dec38b2d3bbf99b1e8abb911e292820f3303dbedc2a868"
+    }
+  }
+}

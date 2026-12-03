@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'package:lakra_launcher/features/store/data/corner_catalog_backend.dart';
+import 'package:lakra_launcher/app/launch_options.dart';
+import 'package:lakra_launcher/features/updates/download_manager_dialog.dart';
 import 'package:lakra_launcher/features/updates/launcher_update_service.dart';
 
 /// Busca una versión nueva y, si la hay, ofrece instalarla.
@@ -38,6 +40,10 @@ Future<void> checkForAppUpdate(
       ),
     );
     if (install == true && context.mounted) {
+      if (LaunchOptions.isPortable) {
+        await showDownloadManager(context, service);
+        return;
+      }
       await _installAppUpdate(context, service, release);
     }
   } catch (error) {

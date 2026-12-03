@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import patch
 from uuid import uuid4
 
-from app.database import get_catalog, init_db, replace_catalog
+from app.database import connect, get_catalog, init_db, is_catalog_stale, replace_catalog
 
 
 class CatalogDatabaseTests(unittest.TestCase):
@@ -88,6 +88,22 @@ class CatalogDatabaseTests(unittest.TestCase):
 
         self.assertEqual(get_catalog(self.source_id), [])
         self.assertEqual(get_catalog(other_source_id)[0]["title"], "Game")
+
+    def test_catalog_is_stale_until_refreshed_and_after_version_bump(self) -> None:
+        self.assertTrue(is_catalog_stale(self.source_id))
+        replace_catalog(self.source_id, "Example", [])
+        self.assertFalse(is_catalog_stale(self.source_id))
+
+        connection = connect()
+        try:
+            connection.execute(
+                "UPDATE catalog_sources SET cache_version = 1 WHERE source_id = ?",
+                (self.source_id,),
+            )
+            connection.commit()
+        finally:
+            connection.close()
+        self.assertTrue(is_catalog_stale(self.source_id))
 
 
 if __name__ == "__main__":

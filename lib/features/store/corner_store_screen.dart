@@ -8,11 +8,9 @@ import 'package:lakra_launcher/features/settings/providers/launcher_settings_pro
 import 'package:lakra_launcher/features/store/catalog_choice.dart';
 import 'package:lakra_launcher/features/store/data/catalog_source.dart';
 import 'package:lakra_launcher/features/store/data/catalog_source_ids.dart';
-import 'package:lakra_launcher/features/store/data/json_feed_catalog_source.dart';
 import 'package:lakra_launcher/features/store/data/local_catalog_source.dart';
 import 'package:lakra_launcher/features/store/data/steam_store_catalog_source.dart';
 import 'package:lakra_launcher/features/store/widgets/catalog_card.dart';
-import 'package:lakra_launcher/features/store/widgets/feed_url_dialog.dart';
 import 'package:lakra_launcher/features/store/widgets/store_awning.dart';
 import 'package:lakra_launcher/features/store/widgets/store_header.dart';
 import 'package:lakra_launcher/features/store/widgets/store_notices.dart';
@@ -34,6 +32,7 @@ class CornerStoreScreen extends ConsumerStatefulWidget {
     this.gogSource,
     this.steamRipSource,
     this.steamUnlockedSource,
+    this.piviGamesSource,
   });
 
   final VoidCallback? onBack;
@@ -45,6 +44,7 @@ class CornerStoreScreen extends ConsumerStatefulWidget {
   final CatalogSource? gogSource;
   final CatalogSource? steamRipSource;
   final CatalogSource? steamUnlockedSource;
+  final CatalogSource? piviGamesSource;
 
   @override
   ConsumerState<CornerStoreScreen> createState() => _CornerStoreScreenState();
@@ -65,12 +65,16 @@ class _CornerStoreScreenState extends ConsumerState<CornerStoreScreen> {
         sourceId: steamUnlockedCatalogSourceId,
         label: 'SteamUnlocked',
       );
+  late final CatalogSource _piviGames =
+      widget.piviGamesSource ??
+      LocalCatalogSource(
+        sourceId: piviGamesCatalogSourceId,
+        label: 'PiviGames',
+      );
   final _searchController = TextEditingController();
   final _searchFocus = FocusNode();
   final _cardKeys = <String, GlobalKey>{};
   Timer? _debounce;
-  CatalogSource? _feed;
-  String _feedUrl = '';
   CatalogChoice _choice = CatalogChoice.steam;
   int _selected = 0;
   int _columns = 1;
@@ -82,7 +86,7 @@ class _CornerStoreScreenState extends ConsumerState<CornerStoreScreen> {
     CatalogChoice.gog => _gog,
     CatalogChoice.steamRip => _steamRip,
     CatalogChoice.steamUnlocked => _steamUnlocked,
-    CatalogChoice.feed => _feed ?? _steam,
+    CatalogChoice.piviGames => _piviGames,
   };
 
   @override
@@ -167,32 +171,7 @@ class _CornerStoreScreenState extends ConsumerState<CornerStoreScreen> {
   }
 
   void _selectCatalog(CatalogChoice choice) {
-    if (choice == CatalogChoice.feed) {
-      unawaited(_editFeed());
-      return;
-    }
     setState(() => _choice = choice);
-    _reload();
-  }
-
-  Future<void> _editFeed() async {
-    final url = await showFeedUrlDialog(context, _feedUrl);
-    if (url == null || url.trim().isEmpty) return;
-    final uri = Uri.tryParse(url.trim());
-    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Introduce una URL HTTPS válida.')),
-        );
-      }
-      return;
-    }
-    _feed?.close();
-    setState(() {
-      _feedUrl = url.trim();
-      _feed = JsonFeedCatalogSource(feedUrl: uri);
-      _choice = CatalogChoice.feed;
-    });
     _reload();
   }
 
@@ -206,7 +185,7 @@ class _CornerStoreScreenState extends ConsumerState<CornerStoreScreen> {
     if (widget.gogSource == null) _gog.close();
     if (widget.steamRipSource == null) _steamRip.close();
     if (widget.steamUnlockedSource == null) _steamUnlocked.close();
-    _feed?.close();
+    if (widget.piviGamesSource == null) _piviGames.close();
     super.dispose();
   }
 
@@ -225,7 +204,6 @@ class _CornerStoreScreenState extends ConsumerState<CornerStoreScreen> {
             const StoreAwning(),
             StoreHeader(
               selected: _choice,
-              hasFeed: _feedUrl.isNotEmpty,
               onSelect: _selectCatalog,
               onBack: widget.onBack,
               searchField: StoreSearchField(

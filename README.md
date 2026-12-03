@@ -78,7 +78,7 @@ Estos esquemas muestran cómo se organiza la interfaz.
 | 🔎 **Búsqueda difusa** | Escribe `strdew` y encuentra *Stardew Valley*. Filtra también por género. |
 | ⭐ **Favoritos y géneros** | Marca favoritos y filtra la biblioteca por etiquetas. |
 | 🖼️ **Portadas siempre completas** | La portada se centra en el marco; si no tiene proporción de póster se muestra entera sobre una copia desenfocada en lugar de recortarse. |
-| 🛒 **La tienda de la esquina** | Catálogo público de Steam o un feed JSON propio. Solo fichas y portadas. |
+| 🛒 **La tienda de la esquina** | Catálogos de Steam, GOG, SteamRip, SteamUnlocked y PiviGames. Solo fichas y portadas. |
 | 🧱 **Pared con relieve** | Ladrillos con luz y sombra propias, juntas hundidas, grietas, desconchones, humedad y restos de carteles, iluminados por un foco. |
 | ✨ **Animaciones** | La luz parpadea al encenderse, los carteles se “pegan” con rebote y se inclinan en 3D hacia el cursor, el marcador se dibuja al seleccionar, la persiana sube con sus piezas escalonadas y las pestañas y el modo Big Picture entran con transición. Hay opción de **reducir animaciones**. |
 | 🪟 **Popup en segundo plano** | Sin botones de ventana ni icono en la barra de tareas. Arranca oculto con Windows y vive en el icono junto al reloj. |
@@ -124,24 +124,7 @@ Las portadas y los nombres oficiales se buscan automáticamente en la tienda pú
 Un catálogo de **solo metadatos**: título, portada y un enlace a la ficha oficial. No contiene ni enlaza descargas.
 
 - **Steam**: más vendidos, ofertas, novedades y búsqueda.
-- **Feed JSON**: pega la URL de tu propio catálogo.
-
-Formato del feed (una lista, o un objeto con la clave `games`; máximo 120 entradas):
-
-```json
-{
-  "games": [
-    {
-      "id": "mi-juego",
-      "title": "Mi Juego",
-      "url": "https://ejemplo.com/mi-juego",
-      "coverUrl": "https://ejemplo.com/portada.jpg"
-    }
-  ]
-}
-```
-
-Solo se aceptan URLs **HTTPS sin credenciales**; las entradas que no cumplan se descartan. Para usar otro catálogo basta con cambiar la URL del feed.
+- **GOG**, **SteamRip**, **SteamUnlocked** y **PiviGames**: catálogos servidos por el backend local (`backend/`), con búsqueda y portadas.
 
 ## Instalación
 
@@ -215,8 +198,7 @@ docs/                    Guía de cambios, banner y diagramas
 ## Privacidad y seguridad
 
 - **Tus datos se quedan en tu PC.** Ajustes, favoritos y juegos manuales se guardan localmente.
-- **Conexiones de red:** solo a la tienda pública de Steam (`store.steampowered.com` y `cdn.akamai.steamstatic.com`) para nombres y portadas, y a la URL del feed JSON si tú la configuras. No hay telemetría ni cuentas.
-- **El feed JSON exige HTTPS**, rechaza credenciales dentro de la URL y limita el número de entradas.
+- **Conexiones de red:** solo a los catálogos de la tienda (Steam, GOG, SteamRip, SteamUnlocked y PiviGames) para nombres y portadas. No hay telemetría ni cuentas.
 - **Persistencia en el sistema:** solo la clave `Run` del usuario actual para el inicio automático.
 - **Elevación:** el manifiesto exige administrador. Es una decisión de diseño para que los juegos y emuladores no pidan permisos por separado. Ten en cuenta que **todo lo que lances hereda ese nivel**.
 

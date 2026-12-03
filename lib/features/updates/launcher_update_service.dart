@@ -17,6 +17,8 @@ class LauncherRelease {
     required this.notes,
     required this.installerUrl,
     required this.checksumUrl,
+    this.portableUrl,
+    this.portableChecksumUrl,
   });
 
   final String version;
@@ -24,6 +26,8 @@ class LauncherRelease {
   final String notes;
   final Uri installerUrl;
   final Uri checksumUrl;
+  final Uri? portableUrl;
+  final Uri? portableChecksumUrl;
 }
 
 /// Consulta las releases de GitHub y descarga el instalador.
@@ -34,6 +38,8 @@ class LauncherUpdateService {
   static const _repository = 'Aszrael-rgb/LakraLauncher';
   static const _installerName = 'LakraLauncher-Setup-x64.exe';
   static const _checksumName = 'LakraLauncher-Setup-x64.sha256';
+  static const _portableName = 'LakraLauncher-Portable-x64.exe';
+  static const _portableChecksumName = 'LakraLauncher-Portable-x64.sha256';
 
   final http.Client _client;
 
@@ -65,6 +71,8 @@ class LauncherUpdateService {
 
     Uri? installerUrl;
     Uri? checksumUrl;
+    Uri? portableUrl;
+    Uri? portableChecksumUrl;
     for (final asset in assets.whereType<Map>()) {
       final name = asset['name'];
       final url = asset['browser_download_url'];
@@ -72,13 +80,23 @@ class LauncherUpdateService {
         installerUrl = Uri.tryParse(url);
       } else if (name == _checksumName && url is String) {
         checksumUrl = Uri.tryParse(url);
+      } else if (name == _portableName && url is String) {
+        portableUrl = Uri.tryParse(url);
+      } else if (name == _portableChecksumName && url is String) {
+        portableChecksumUrl = Uri.tryParse(url);
       }
     }
     if (installerUrl == null || checksumUrl == null) return null;
     if (installerUrl.scheme != 'https' ||
         checksumUrl.scheme != 'https' ||
         installerUrl.host != 'github.com' ||
-        checksumUrl.host != 'github.com') {
+        checksumUrl.host != 'github.com' ||
+        (portableUrl != null &&
+            (portableUrl.scheme != 'https' ||
+                portableUrl.host != 'github.com')) ||
+        (portableChecksumUrl != null &&
+            (portableChecksumUrl.scheme != 'https' ||
+                portableChecksumUrl.host != 'github.com'))) {
       return null;
     }
 
@@ -92,6 +110,8 @@ class LauncherUpdateService {
           : '',
       installerUrl: installerUrl,
       checksumUrl: checksumUrl,
+      portableUrl: portableUrl,
+      portableChecksumUrl: portableChecksumUrl,
     );
   }
 
@@ -121,6 +141,38 @@ class LauncherUpdateService {
       return installer;
     } catch (_) {
       if (await directory.exists()) await directory.delete(recursive: true);
+      rethrow;
+    }
+  }
+
+  Future<File> downloadPortable(LauncherRelease release) async {
+    final url = release.portableUrl;
+    final checksumUrl = release.portableChecksumUrl;
+    if (url == null || checksumUrl == null)
+      throw const HttpException(
+        'Esta release todavía no incluye el paquete portable.',
+      );
+    final directory = Directory(
+      '${Platform.environment['USERPROFILE']}\\Downloads',
+    );
+    await directory.create(recursive: true);
+    final file = File('${directory.path}\\LakraLauncher-Portable-x64.exe');
+    final checksum = (await _downloadText(
+      checksumUrl,
+    )).trim().split(RegExp(r'\s+')).first.toLowerCase();
+    if (!RegExp(r'^[a-f0-9]{64}$').hasMatch(checksum))
+      throw const FormatException('El checksum portable no es válido.');
+    try {
+      await _downloadFile(url, file);
+      final actual = await file.openRead().transform(sha256).first;
+      if (actual.toString() != checksum) {
+        throw const FormatException(
+          'La descarga portable no superó la verificación SHA-256.',
+        );
+      }
+      return file;
+    } catch (_) {
+      if (await file.exists()) await file.delete();
       rethrow;
     }
   }

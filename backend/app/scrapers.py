@@ -1,7 +1,8 @@
+import html
 import json
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
-from urllib.parse import urlencode, urljoin
+from urllib.parse import quote, urlencode, urljoin
 from urllib.request import Request, urlopen
 
 from bs4 import BeautifulSoup
@@ -210,19 +211,68 @@ def scrape_steam(query: str = "") -> list[dict[str, str]]:
         if game_id in seen:
             continue
         seen.add(game_id)
+        cover_url = _https_or_none(raw.get("header_image")) or _https_or_none(
+            raw.get("tiny_image")
+        )
         games.append(
             {
                 "id": f"steam:{game_id}",
                 "title": title,
                 "url": f"https://store.steampowered.com/app/{game_id}/",
-                "cover_url": (
-                    f"https://cdn.akamai.steamstatic.com/steam/apps/{game_id}/header.jpg"
-                ),
+                "cover_url": cover_url
+                or f"https://cdn.akamai.steamstatic.com/steam/apps/{game_id}/header.jpg",
             }
         )
         if len(games) >= 120:
             break
+    if query.strip():
+        _add_steam_headers(games)
     return games
+
+
+def _https_or_none(value: object) -> str | None:
+    return value if isinstance(value, str) and value.startswith("https://") else None
+
+
+def _add_steam_headers(games: list[dict[str, str]]) -> None:
+    """Search results only carry a small capsule; recent games keep their
+    header under a hashed path, so ask the store for the real asset URLs."""
+    if not games:
+        return
+    request = {
+        "ids": [{"appid": int(game["id"].split(":", 1)[1])} for game in games],
+        "context": {"language": "spanish", "country_code": "ES"},
+        "data_request": {"include_assets": True},
+    }
+    try:
+        payload = _get_json(
+            "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?"
+            + urlencode({"input_json": json.dumps(request)})
+        )
+    except Exception:
+        return
+    response = payload.get("response") if isinstance(payload, dict) else None
+    items = response.get("store_items") if isinstance(response, dict) else None
+    if not isinstance(items, list):
+        return
+    headers: dict[str, str] = {}
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        assets = item.get("assets")
+        app_id = item.get("appid", item.get("id"))
+        if not isinstance(assets, dict) or not isinstance(app_id, int):
+            continue
+        url_format = assets.get("asset_url_format")
+        header = assets.get("header")
+        if isinstance(url_format, str) and isinstance(header, str):
+            headers[f"steam:{app_id}"] = (
+                "https://shared.akamai.steamstatic.com/store_item_assets/"
+                + url_format.replace("${FILENAME}", header)
+            )
+    for game in games:
+        if game["id"] in headers:
+            game["cover_url"] = headers[game["id"]]
 
 
 def scrape_gog(query: str = "") -> list[dict[str, str]]:
@@ -246,15 +296,7 @@ def scrape_gog(query: str = "") -> list[dict[str, str]]:
         slug = raw.get("slug")
         if not isinstance(title, str) or not isinstance(slug, str):
             continue
-        cover_url = None
-        images = raw.get("images")
-        if isinstance(images, dict):
-            cover_url = images.get("cover")
-        if cover_url is not None and isinstance(cover_url, str):
-            if cover_url.startswith("//"):
-                cover_url = f"https:{cover_url}"
-            elif not cover_url.startswith("https://"):
-                cover_url = None
+        cover_url = _gog_cover(raw)
         games.append(
             {
                 "id": f"gog:{slug}",
@@ -266,9 +308,88 @@ def scrape_gog(query: str = "") -> list[dict[str, str]]:
     return games
 
 
+def _gog_cover(raw: dict[str, Any]) -> str | None:
+    """The catalog API returns `coverHorizontal` (the old `images.cover` field
+    is gone). The original is a multi-megabyte PNG, so request GOG's resized
+    store tile instead."""
+    candidates = [raw.get("coverHorizontal"), raw.get("coverVertical")]
+    images = raw.get("images")
+    if isinstance(images, dict):
+        candidates.append(images.get("cover"))
+    for cover in candidates:
+        if not isinstance(cover, str) or not cover:
+            continue
+        if cover.startswith("//"):
+            cover = f"https:{cover}"
+        if not cover.startswith("https://"):
+            continue
+        if cover.startswith("https://images.gog-statics.com/"):
+            stem = cover.split("?", 1)[0].rsplit(".", 1)[0]
+            if "_" not in stem.rsplit("/", 1)[-1]:
+                return f"{stem}_product_tile_398.jpg"
+        return cover
+    return None
+
+
+# Categories that hold offers, ads, raffles or software instead of games.
+PIVIGAMES_EXCLUDED_CATEGORIES = "20,21,32,66,99,109,110,111,475"
+
+
+def scrape_pivigames(query: str = "") -> list[dict[str, str]]:
+    games: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for page in (1, 2):
+        params = {
+            "per_page": "60",
+            "page": str(page),
+            "categories_exclude": PIVIGAMES_EXCLUDED_CATEGORIES,
+            "_fields": "slug,link,title,jetpack_featured_media_url",
+        }
+        if query.strip():
+            params["search"] = query.strip()
+        try:
+            posts = _get_json(
+                "https://pivigames.blog/wp-json/wp/v2/posts?" + urlencode(params, quote_via=quote)
+            )
+        except Exception:
+            if page == 1:
+                raise
+            break
+        if not isinstance(posts, list):
+            break
+        for post in posts:
+            if not isinstance(post, dict):
+                continue
+            url = post.get("link")
+            slug = post.get("slug")
+            rendered = post.get("title")
+            title = rendered.get("rendered") if isinstance(rendered, dict) else None
+            if not isinstance(url, str) or not url.startswith("https://pivigames.blog/"):
+                continue
+            if not isinstance(slug, str) or not isinstance(title, str) or url in seen:
+                continue
+            title = " ".join(html.unescape(title).split())
+            if not title:
+                continue
+            seen.add(url)
+            cover = _https_or_none(post.get("jetpack_featured_media_url"))
+            games.append(
+                {
+                    "id": f"pivigames:{slug}",
+                    "title": title[:120],
+                    "url": url,
+                    **({"cover_url": cover} if cover else {}),
+                }
+            )
+        if len(posts) < 60:
+            break
+    return games[:120]
+
+
 SCRAPERS = {
     "2d6c7f2c-7be1-4a65-9a5d-6c4a3e56c5a1": ("Steam", scrape_steam),
     "9f3e1d88-0af4-4a5f-a51c-0a6cd52f0f11": ("GOG", scrape_gog),
     "c1e726dc-a1c9-4f83-b81e-3d1f04f8d131": ("SteamRip", scrape_steamrip),
     "45b31b49-11dd-4b7d-b3b7-659d295e5aa8": ("SteamUnlocked", scrape_steamunlocked),
+    "6b0f5c2e-3d47-4e8a-9c1f-7a2d8e4b9f63": ("PiviGames", scrape_pivigames),
 }

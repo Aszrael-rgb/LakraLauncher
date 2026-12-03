@@ -26,10 +26,12 @@ class BigPictureScreen extends ConsumerStatefulWidget {
     super.key,
     required this.onExit,
     required this.onLaunch,
+    required this.onDownloads,
   });
 
   final VoidCallback onExit;
   final ValueChanged<Game> onLaunch;
+  final VoidCallback onDownloads;
 
   @override
   ConsumerState<BigPictureScreen> createState() => _BigPictureScreenState();
@@ -214,6 +216,7 @@ class _BigPictureScreenState extends ConsumerState<BigPictureScreen> {
                     favoritesOnly: favoritesOnly,
                     now: _now,
                     count: games.length,
+                    onDownloads: widget.onDownloads,
                   ),
                   Expanded(
                     child: games.isEmpty

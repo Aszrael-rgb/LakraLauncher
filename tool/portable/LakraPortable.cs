@@ -38,7 +38,7 @@ internal static class LakraPortable
                     // Si ya hay una copia en segundo plano, la nueva solo le
                     // pide que se muestre y termina (ver windows/runner).
                     ProcessStartInfo start = new ProcessStartInfo(app);
-                    start.Arguments = string.Join(" ", args);
+                    start.Arguments = string.Join(" ", args) + " --lakra-portable-runtime";
                     start.WorkingDirectory = runtime;
                     start.UseShellExecute = false;
                     using (Process process = Process.Start(start))

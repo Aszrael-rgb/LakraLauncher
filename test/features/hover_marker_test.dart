@@ -136,6 +136,7 @@ void main() {
               gogSource: _FakeSource(),
               steamRipSource: _FakeSource(),
               steamUnlockedSource: _FakeSource(),
+              piviGamesSource: _FakeSource(),
             ),
           ),
         ),

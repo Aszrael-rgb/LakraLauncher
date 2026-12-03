@@ -9,7 +9,7 @@ enum CatalogChoice {
     tooltip: 'Catálogo de SteamUnlocked',
     angle: 0.02,
   ),
-  feed(label: 'FEED JSON', tooltip: 'Feed JSON de otra tienda', angle: 0.03);
+  piviGames(label: 'PIVIGAMES', tooltip: 'Catálogo de PiviGames', angle: -0.01);
 
   const CatalogChoice({
     required this.label,
