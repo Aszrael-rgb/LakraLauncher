@@ -2,20 +2,21 @@ import 'package:flutter/material.dart';
 
 import 'package:lakra_launcher/theme/components/sticker_style.dart';
 
-/// Pegatina troquelada: borde blanco, contorno de tinta y sombra.
+/// Etiqueta plana de color con esquinas casi rectas. Los parámetros de ángulo
+/// y círculo se aceptan por compatibilidad, pero ya no se inclina nada.
 class Sticker extends StatelessWidget {
   const Sticker({
     super.key,
     required this.child,
-    this.fill = StickerStyle.fill,
+    this.fill,
     this.angle = 0,
-    this.radius = 8,
+    this.radius = 2,
     this.padding = const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
     this.circle = false,
   });
 
   final Widget child;
-  final Color fill;
+  final Color? fill;
   final double angle;
   final double radius;
   final EdgeInsets padding;
@@ -23,32 +24,13 @@ class Sticker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shape = circle ? BoxShape.circle : BoxShape.rectangle;
-    final outerRadius = circle ? null : BorderRadius.circular(radius + 4);
-    final innerRadius = circle ? null : BorderRadius.circular(radius);
-    return Transform.rotate(
-      angle: angle,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: StickerStyle.rim,
-          shape: shape,
-          borderRadius: outerRadius,
-          border: Border.all(color: StickerStyle.outline, width: 1.4),
-          boxShadow: StickerStyle.shadows,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(3),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: fill,
-              shape: shape,
-              borderRadius: innerRadius,
-              border: Border.all(color: StickerStyle.outline, width: 2),
-            ),
-            child: Padding(padding: padding, child: child),
-          ),
-        ),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: fill ?? StickerStyle.fill,
+        borderRadius: BorderRadius.circular(circle ? 3 : radius.clamp(0, 6)),
+        boxShadow: StickerStyle.shadows,
       ),
+      child: Padding(padding: padding, child: child),
     );
   }
 }

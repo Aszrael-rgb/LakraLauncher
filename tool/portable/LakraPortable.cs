@@ -37,8 +37,11 @@ internal static class LakraPortable
 
                     // Si ya hay una copia en segundo plano, la nueva solo le
                     // pide que se muestre y termina (ver windows/runner).
+                    // La app recibe la ruta de este .exe para poder reemplazarlo
+                    // al actualizarse (ver LauncherUpdateService.scheduleInstall).
                     ProcessStartInfo start = new ProcessStartInfo(app);
-                    start.Arguments = string.Join(" ", args) + " --lakra-portable-runtime";
+                    start.Arguments = string.Join(" ", args) + " --lakra-portable-runtime" +
+                        " \"--lakra-portable-exe=" + Application.ExecutablePath + "\"";
                     start.WorkingDirectory = runtime;
                     start.UseShellExecute = false;
                     using (Process process = Process.Start(start))

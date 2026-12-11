@@ -42,14 +42,13 @@ class HeaderSearch extends StatelessWidget {
           curve: Curves.easeOutCubic,
           builder: (context, width, _) => SizedBox(
             width: width,
-            height: 42,
+            height: 40,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: HeaderStyle.scrim.withValues(alpha: 0.55),
                 border: Border(
                   bottom: BorderSide(
-                    color: focused ? HeaderStyle.accent : HeaderStyle.text,
-                    width: 3,
+                    color: focused ? HeaderStyle.accent : HeaderStyle.line,
+                    width: focused ? 2 : 1,
                   ),
                 ),
               ),
@@ -65,9 +64,10 @@ class HeaderSearch extends StatelessWidget {
         onChanged: onChanged,
         onSubmitted: onSubmitted,
         cursorColor: HeaderStyle.accent,
-        style: const TextStyle(
-          fontFamily: LakraFonts.poster,
-          fontSize: 18,
+        style: TextStyle(
+          fontFamily: LakraFonts.label,
+          fontWeight: FontWeight.w600,
+          fontSize: 15,
           letterSpacing: 1.2,
           color: HeaderStyle.text,
         ),
@@ -77,14 +77,19 @@ class HeaderSearch extends StatelessWidget {
           focusedBorder: InputBorder.none,
           filled: false,
           isDense: true,
-          contentPadding: const EdgeInsets.symmetric(vertical: 12),
-          prefixIcon: const Icon(Icons.search_rounded, color: HeaderStyle.text),
+          contentPadding: const EdgeInsets.symmetric(vertical: 10),
+          prefixIcon: Icon(
+            Icons.search_rounded,
+            size: 20,
+            color: HeaderStyle.muted,
+          ),
           hintText: 'BUSCAR',
           hintStyle: TextStyle(
-            fontFamily: LakraFonts.poster,
-            fontSize: 18,
-            letterSpacing: 1.5,
-            color: HeaderStyle.text.withValues(alpha: 0.5),
+            fontFamily: LakraFonts.label,
+            fontWeight: FontWeight.w600,
+            fontSize: 15,
+            letterSpacing: 2.5,
+            color: HeaderStyle.muted,
           ),
           suffixIcon: compact
               ? null

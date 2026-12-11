@@ -20,8 +20,8 @@ import 'package:lakra_launcher/features/home/widgets/header/wall_header.dart';
 import 'package:lakra_launcher/features/library/data/steam_metadata_service.dart';
 import 'package:lakra_launcher/features/library/models/game.dart';
 import 'package:lakra_launcher/features/library/providers/library_providers.dart';
-import 'package:lakra_launcher/features/library/widgets/featured_door/featured_door.dart';
 import 'package:lakra_launcher/features/library/widgets/poster_card.dart';
+import 'package:lakra_launcher/features/library/widgets/spotlight/spotlight_panel.dart';
 import 'package:lakra_launcher/features/settings/models/launcher_settings.dart';
 import 'package:lakra_launcher/features/settings/providers/launcher_settings_provider.dart';
 import 'package:lakra_launcher/shared/input/gamepad_input.dart';
@@ -222,17 +222,19 @@ void main() {
   ) async {
     await tester.pumpWidget(_homeApp(const []));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('La tienda de la esquina'));
-    await tester.tap(find.text('La tienda de la esquina'));
+    await tester.ensureVisible(find.text('LA TIENDA DE LA ESQUINA'));
+    await tester.tap(find.text('LA TIENDA DE LA ESQUINA'));
     await tester.pumpAndSettle();
 
     // Pestaña + título del mural.
-    expect(find.text('La tienda de la esquina'), findsWidgets);
+    expect(find.text('LA TIENDA DE LA ESQUINA'), findsWidgets);
     expect(
       find.text('Catálogo público · solo fichas y portadas'),
       findsOneWidget,
     );
-    await tester.tap(find.text('Biblioteca'));
+    await tester.ensureVisible(find.text('BIBLIOTECA'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('BIBLIOTECA'));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Actualizar biblioteca'), findsOneWidget);
   });
@@ -251,10 +253,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Plain Game'), findsOneWidget);
 
-    await tester.tap(find.text('Favoritos'));
+    await tester.tap(find.text('FAVORITOS'));
     await tester.pumpAndSettle();
     expect(find.text('Plain Game'), findsNothing);
-    expect(find.text('Aún no tienes favoritos'), findsOneWidget);
+    expect(find.text('AÚN NO TIENES FAVORITOS'), findsOneWidget);
   });
 
   testWidgets('Big Picture opens from the top bar and exits with back', (
@@ -415,7 +417,7 @@ void main() {
     expect(searchedTerm, 'My Steam Game');
   });
 
-  testWidgets('wide windows show the shutter panel for the focused game', (
+  testWidgets('wide windows show the spotlight panel for the focused game', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1440, 900);
@@ -444,12 +446,8 @@ void main() {
     expect(find.text('FIRST GAME'), findsWidgets);
     expect(find.text('FICHA'), findsOneWidget);
 
-    // El contenido de la persiana queda centrado bajo la luz, no pegado a un lado.
-    final door = tester.getCenter(find.byType(FeaturedDoor));
-    final content = tester.getCenter(
-      find.byKey(const Key('featured-door-content')),
-    );
-    expect((content.dx - door.dx).abs(), lessThan(14));
+    // El panel de foco ocupa la derecha y enseña al juego enfocado.
+    expect(find.byType(SpotlightPanel), findsOneWidget);
 
     GamepadInput.dispatch('right');
     await tester.pumpAndSettle();

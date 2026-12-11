@@ -13,4 +13,5 @@ abstract final class AppConfig {
   /// Canal con el runner nativo. El texto debe coincidir con el de
   /// `windows/runner/flutter_window.cpp`.
   static const gamepadChannel = 'lakra_launcher/gamepad';
+  static const mascotChannel = 'lakra_launcher/mascot';
 }

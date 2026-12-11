@@ -136,8 +136,8 @@ class _GamepadKeyboardDialogState extends State<_GamepadKeyboardDialog> {
     final width = MediaQuery.sizeOf(context).width;
     return Dialog(
       backgroundColor: DialogStyle.background,
-      shape: const RoundedRectangleBorder(
-        side: BorderSide(color: DialogStyle.border, width: 2.5),
+      shape: RoundedRectangleBorder(
+        side: BorderSide(color: DialogStyle.border),
         borderRadius: BorderRadius.all(Radius.circular(4)),
       ),
       child: SizedBox(
@@ -152,8 +152,9 @@ class _GamepadKeyboardDialogState extends State<_GamepadKeyboardDialog> {
                   Expanded(
                     child: Text(
                       'TECLADO',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: LakraFonts.poster,
+                        fontWeight: FontWeight.w900,
                         fontSize: 22,
                         color: DialogStyle.title,
                         letterSpacing: 2,
@@ -212,14 +213,16 @@ class _GamepadKeyboardDialogState extends State<_GamepadKeyboardDialog> {
         onPressed: () => _activate(label),
         style: OutlinedButton.styleFrom(
           padding: const EdgeInsets.symmetric(horizontal: 4),
-          foregroundColor: DialogStyle.keyInk,
+          foregroundColor: selected
+              ? DialogStyle.keySelectedInk
+              : DialogStyle.keyInk,
           backgroundColor: selected ? DialogStyle.keySelected : DialogStyle.key,
           side: BorderSide(
-            color: DialogStyle.keyInk,
-            width: selected ? 2.6 : 1.4,
+            color: selected ? DialogStyle.keySelected : DialogStyle.keyLine,
+            width: selected ? 2 : 1,
           ),
           elevation: selected ? 3 : 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(3)),
+          shape: const RoundedRectangleBorder(),
         ),
         child: Text(
           label,

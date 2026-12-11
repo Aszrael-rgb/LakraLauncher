@@ -1,13 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:lakra_launcher/features/settings/data/launcher_settings_store.dart';
 import 'package:lakra_launcher/features/settings/models/launcher_settings.dart';
 import 'package:lakra_launcher/features/settings/services/windows_startup_service.dart';
-import 'package:lakra_launcher/theme/accent_colors.dart';
+import 'package:lakra_launcher/theme/palette.dart';
 
 final launcherSettingsStoreProvider = Provider<LauncherSettingsStore>(
   (ref) => LauncherSettingsStore(),
@@ -27,6 +28,7 @@ class LauncherSettingsNotifier extends AsyncNotifier<LauncherSettings> {
   @override
   Future<LauncherSettings> build() async {
     final settings = await ref.watch(launcherSettingsStoreProvider).load();
+    LakraColors.tint = settings.themeColor;
     await _removeDeprecatedMetadataCredentials();
     // Sin esperar: registrar el arranque no debe retrasar la apertura.
     unawaited(ref.watch(windowsStartupServiceProvider).register());
@@ -46,9 +48,8 @@ class LauncherSettingsNotifier extends AsyncNotifier<LauncherSettings> {
     }
   }
 
-  Future<void> setAccentIndex(int index) async {
-    if (index < 0 || index >= launcherAccentOptions.length) return;
-    await _save((settings) => settings.copyWith(accentIndex: index));
+  Future<void> setThemeColor(Color color) async {
+    await _save((settings) => settings.copyWith(themeColor: color));
   }
 
   Future<void> setViewMode(GameViewMode viewMode) async {
@@ -57,6 +58,10 @@ class LauncherSettingsNotifier extends AsyncNotifier<LauncherSettings> {
 
   Future<void> setReduceMotion(bool enabled) async {
     await _save((settings) => settings.copyWith(reduceMotion: enabled));
+  }
+
+  Future<void> setIntroOnHotkey(bool enabled) async {
+    await _save((settings) => settings.copyWith(introOnHotkey: enabled));
   }
 
   Future<void> setFullScreen(bool enabled) async {
@@ -96,6 +101,7 @@ class LauncherSettingsNotifier extends AsyncNotifier<LauncherSettings> {
   }
 
   Future<void> _persist(LauncherSettings settings) async {
+    LakraColors.tint = settings.themeColor;
     await ref.read(launcherSettingsStoreProvider).save(settings);
     state = AsyncData(settings);
   }
@@ -105,4 +111,11 @@ class LauncherSettingsNotifier extends AsyncNotifier<LauncherSettings> {
 final reduceMotionProvider = Provider<bool>(
   (ref) =>
       ref.watch(launcherSettingsProvider).valueOrNull?.reduceMotion ?? false,
+);
+
+/// Color general elegido para el launcher.
+final themeColorProvider = Provider<Color>(
+  (ref) =>
+      ref.watch(launcherSettingsProvider).valueOrNull?.themeColor ??
+      LakraColors.defaultTint,
 );

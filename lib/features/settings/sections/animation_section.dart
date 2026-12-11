@@ -5,7 +5,7 @@ import 'package:lakra_launcher/features/settings/models/launcher_settings.dart';
 import 'package:lakra_launcher/features/settings/providers/launcher_settings_provider.dart';
 import 'package:lakra_launcher/features/settings/widgets/section_label.dart';
 
-/// Reducir animaciones.
+/// Reducir animaciones e intro al mostrar el launcher con el atajo.
 class AnimationSection extends ConsumerWidget {
   const AnimationSection({super.key, required this.settings});
 
@@ -28,6 +28,18 @@ class AnimationSection extends ConsumerWidget {
           onChanged: (enabled) => ref
               .read(launcherSettingsProvider.notifier)
               .setReduceMotion(enabled),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Intro al mostrar con el atajo'),
+          subtitle: const Text(
+            'Reproduce la intro del mono cada vez que Alt+Espacio trae el launcher a la pantalla.',
+          ),
+          value: settings.introOnHotkey,
+          activeThumbColor: settings.accentColor,
+          onChanged: (enabled) => ref
+              .read(launcherSettingsProvider.notifier)
+              .setIntroOnHotkey(enabled),
         ),
       ],
     );

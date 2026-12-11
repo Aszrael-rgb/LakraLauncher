@@ -2,15 +2,12 @@ import 'package:flutter/material.dart';
 
 import 'package:lakra_launcher/features/library/models/game.dart';
 import 'package:lakra_launcher/features/library/widgets/cover_art.dart';
-import 'package:lakra_launcher/shared/animations/drawn_marker.dart';
-import 'package:lakra_launcher/shared/painters/paper_painter.dart';
-import 'package:lakra_launcher/shared/utils/jitter.dart';
-import 'package:lakra_launcher/shared/widgets/tape.dart';
-import 'package:lakra_launcher/theme/accent_colors.dart';
+import 'package:lakra_launcher/shared/animations/spray_corners.dart';
 import 'package:lakra_launcher/theme/components/big_picture_style.dart';
 import 'package:lakra_launcher/theme/platform_style.dart';
 
-/// Cartel del carrusel: el enfocado crece y se endereza.
+/// Portada del carrusel: la enfocada crece y se ilumina; las vecinas se
+/// apagan. Sin marcos ni inclinaciones.
 class BigPoster extends StatelessWidget {
   const BigPoster({
     super.key,
@@ -41,79 +38,44 @@ class BigPoster extends StatelessWidget {
         final delta = page - current;
         final distance = delta.abs().clamp(0.0, 2.0);
         final focus = (1 - distance).clamp(0.0, 1.0);
-        final scale = 1.1 - 0.28 * distance.clamp(0.0, 1.0);
-        // Los vecinos se inclinan hacia fuera; el enfocado queda recto.
-        final tilt = delta.clamp(-1.5, 1.5) * 0.09;
+        final scale = 1.08 - 0.26 * distance.clamp(0.0, 1.0);
         return Center(
-          child: Transform.rotate(
-            angle: tilt,
-            child: Transform.scale(
-              scale: scale,
-              child: Opacity(
-                opacity: 0.55 + 0.45 * focus,
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        boxShadow: [
-                          BoxShadow(
-                            color: BigPictureStyle.posterShadow.withValues(
-                              alpha: 0.35 + 0.35 * focus,
-                            ),
-                            blurRadius: 14 + 30 * focus,
-                            offset: Offset(-(4 + 10 * focus), 9 + 22 * focus),
+          child: Transform.scale(
+            scale: scale,
+            child: Opacity(
+              opacity: 0.45 + 0.55 * focus,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: BigPictureStyle.posterPaper,
+                      boxShadow: [
+                        BoxShadow(
+                          color: BigPictureStyle.posterShadow.withValues(
+                            alpha: 0.35 + 0.35 * focus,
                           ),
-                        ],
-                      ),
-                      child: ClipRect(
-                        child: CustomPaint(
-                          painter: PaperPainter(
-                            seed: game.id,
-                            color: BigPictureStyle.posterPaper,
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(9),
-                            child: SizedBox(
-                              width: width,
-                              height: height,
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  border: Border.all(
-                                    color: BigPictureStyle.posterBorder,
-                                    width: 1.4,
-                                  ),
-                                ),
-                                child: _art(),
-                              ),
-                            ),
-                          ),
+                          blurRadius: 16 + 34 * focus,
+                          offset: Offset(0, 10 + 22 * focus),
                         ),
-                      ),
+                      ],
                     ),
-                    Positioned(
-                      top: -12,
-                      left: width / 2 - 30,
-                      child: Tape(
-                        angle: Jitter('tape:${game.id}').range(-0.2, 0.2),
-                      ),
+                    child: SizedBox(
+                      width: width,
+                      height: height,
+                      child: ClipRect(child: _art()),
                     ),
-                    if (focus > 0.9)
-                      Positioned.fill(
-                        left: -12,
-                        top: -12,
-                        right: -12,
-                        bottom: -12,
-                        child: IgnorePointer(
-                          child: DrawnMarker(
-                            color: markerColorFor(accent),
-                            seed: 'bp:${game.id}',
-                            width: 5,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
+                  ),
+                  Positioned.fill(
+                    left: -10,
+                    top: -10,
+                    right: -10,
+                    bottom: -10,
+                    child: IgnorePointer(
+                      child: SprayCorners(active: focus > 0.9, color: accent),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

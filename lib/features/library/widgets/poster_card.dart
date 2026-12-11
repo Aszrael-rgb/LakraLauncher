@@ -1,30 +1,30 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:lakra_launcher/features/library/models/game.dart';
 import 'package:lakra_launcher/features/library/widgets/cover_art.dart';
-import 'package:lakra_launcher/features/library/widgets/desaturate.dart';
-import 'package:lakra_launcher/shared/animations/drawn_marker.dart';
-import 'package:lakra_launcher/shared/animations/lift_on_hover.dart';
-import 'package:lakra_launcher/shared/painters/paper_painter.dart';
-import 'package:lakra_launcher/shared/utils/jitter.dart';
-import 'package:lakra_launcher/shared/widgets/label_strip.dart';
-import 'package:lakra_launcher/shared/widgets/marker_text.dart';
+import 'package:lakra_launcher/features/settings/providers/launcher_settings_provider.dart';
+import 'package:lakra_launcher/shared/animations/spray_corners.dart';
 import 'package:lakra_launcher/shared/widgets/stencil_text.dart';
-import 'package:lakra_launcher/shared/widgets/sticker_button.dart';
-import 'package:lakra_launcher/shared/widgets/tape.dart';
-import 'package:lakra_launcher/theme/accent_colors.dart';
 import 'package:lakra_launcher/theme/components/poster_style.dart';
-import 'package:lakra_launcher/theme/motion.dart';
 import 'package:lakra_launcher/theme/platform_style.dart';
-import 'package:lakra_launcher/theme/shadows.dart';
 import 'package:lakra_launcher/theme/typography.dart';
 
-/// Tamaño base de un cartel en el tablero.
+/// Ancho base de una portada en la cuadrícula.
 const posterBaseWidth = 168.0;
 
-/// Cartel pegado en la pared: marco de papel, cinta, título a mano y
-/// pegatinas. Cada juego conserva siempre su propia inclinación y tamaño.
-class PosterCard extends StatelessWidget {
+/// Alto de la zona de texto bajo la portada (nombre y dato secundario).
+const posterCaptionHeight = 58.0;
+
+/// Portada del muro: la imagen a color, sin marcos ni inclinaciones, con el
+/// nombre debajo.
+///
+/// * En reposo se apaga un poco ([PosterStyle.dim]) para que destaque la
+///   enfocada, pero conserva su color.
+/// * Al enfocarla (cursor, teclado o mando) sube, la imagen se acerca y se
+///   desplaza con el cursor (paralaje) y aparecen cuatro esquinas de spray en
+///   el color de acento.
+class PosterCard extends ConsumerStatefulWidget {
   const PosterCard({
     super.key,
     required this.game,
@@ -46,201 +46,219 @@ class PosterCard extends StatelessWidget {
   final VoidCallback onToggleFavorite;
   final VoidCallback? onRemove;
 
-  /// Ancho fijo del cartel (si es nulo se usa uno de tres tamaños).
+  /// Ancho fijo de la portada (si es nulo se usa [posterBaseWidth]).
   final double? width;
 
-  /// Si es verdadero el cartel se ve gris hasta que se enfoca.
+  /// Si es verdadero la portada se apaga un poco hasta que se enfoca.
   final bool dimmed;
 
-  /// Ancho de este cartel (hay tres tamaños para que parezca un collage).
-  static double widthFor(Game game) {
-    final r = Jitter('size:${game.id}').next();
-    return posterBaseWidth *
-        (r < 0.3
-            ? 0.9
-            : r < 0.75
-            ? 1.0
-            : 1.16);
-  }
+  /// Ancho de la portada de [game].
+  static double widthFor(Game game) => posterBaseWidth;
 
-  static double tiltFor(Game game) =>
-      Jitter('tilt:${game.id}').range(-0.05, 0.05);
+  @override
+  ConsumerState<PosterCard> createState() => _PosterCardState();
+}
+
+class _PosterCardState extends ConsumerState<PosterCard> {
+  bool _hovered = false;
 
   @override
   Widget build(BuildContext context) {
-    final width = this.width ?? widthFor(game);
-    final tilt = tiltFor(game) * (this.width == null ? 1 : 0.6);
-    final tapeAngle = Jitter('tape:${game.id}').range(-0.2, 0.2);
+    final game = widget.game;
+    final width = widget.width ?? posterBaseWidth;
+    final lit = _hovered || widget.selected;
+    final still = ref.watch(reduceMotionProvider);
+    final coverHeight = width * 1.5;
 
     return RepaintBoundary(
       child: Semantics(
         button: true,
-        selected: selected,
+        selected: widget.selected,
         label: '${game.displayName}, ${game.platform.label}',
-        child: LiftOnHover(
-          lift: 12,
-          scale: 1.07,
-          tilt: 0.16,
-          builder: (context, hovered, _) {
-            final lit = hovered || selected;
-            return GestureDetector(
-              onTap: onTap,
-              behavior: HitTestBehavior.opaque,
-              child: AnimatedContainer(
-                duration: Motion.medium,
-                curve: Curves.easeOutBack,
-                transformAlignment: Alignment.center,
-                transform: Matrix4.rotationZ(lit ? tilt * 0.15 : tilt),
-                width: width,
-                child: Desaturate(
-                  amount: dimmed && !lit ? 0 : 1,
-                  // El giro y el filtro de color se aplican sobre una capa
-                  // ya pintada.
-                  child: RepaintBoundary(
-                    child: _body(width, hovered, lit, tapeAngle),
-                  ),
-                ),
+        child: MouseRegion(
+          onEnter: (_) => setState(() => _hovered = true),
+          onExit: (_) => setState(() => _hovered = false),
+          child: GestureDetector(
+            onTap: widget.onTap,
+            behavior: HitTestBehavior.opaque,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 320),
+              curve: Curves.easeOutExpo,
+              width: width,
+              transform: Matrix4.translationValues(
+                0,
+                lit && !still ? -6 : 0,
+                0,
               ),
-            );
-          },
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: width,
+                    height: coverHeight,
+                    child: _cover(lit, still),
+                  ),
+                  const SizedBox(height: 10),
+                  _caption(lit),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
   }
 
-  Widget _body(double width, bool hovered, bool lit, double tapeAngle) {
+  // ----------------------------------------------------------- Portada
+
+  Widget _cover(bool lit, bool still) {
+    final game = widget.game;
     return Stack(
       clipBehavior: Clip.none,
+      fit: StackFit.expand,
       children: [
         DecoratedBox(
           decoration: BoxDecoration(
-            boxShadow: lit ? liftedShadow : paperShadow,
+            color: PosterStyle.card,
+            boxShadow: [
+              BoxShadow(
+                color: PosterStyle.glow,
+                blurRadius: lit ? 30 : 10,
+                offset: Offset(0, lit ? 18 : 6),
+              ),
+            ],
           ),
-          // El cartel se pinta aparte de la sombra y del borde de selección.
-          child: RepaintBoundary(
-            child: ClipRect(
-              child: CustomPaint(
-                painter: PaperPainter(
-                  seed: game.id,
-                  color: PosterStyle.paper.withValues(alpha: 0.96),
+          child: ClipRect(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                AnimatedScale(
+                  scale: lit && !still ? 1.07 : 1.0,
+                  duration: const Duration(milliseconds: 520),
+                  curve: Curves.easeOutExpo,
+                  child: _art(),
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      AspectRatio(
-                        aspectRatio: 2 / 3,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            border: Border.all(
-                              color: PosterStyle.border.withValues(alpha: 0.85),
-                              width: 1.2,
-                            ),
-                          ),
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              _art(),
-                              Positioned(
-                                left: 4,
-                                bottom: 4,
-                                child: AnimatedOpacity(
-                                  opacity: lit ? 1 : 0,
-                                  duration: Motion.fast,
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      StickerButton(
-                                        tooltip: 'Editar nombre y portada',
-                                        icon: Icons.edit_outlined,
-                                        onPressed: onEdit,
-                                        fill: PosterStyle.editButton,
-                                        size: 30,
-                                      ),
-                                      if (onRemove case final remove?) ...[
-                                        const SizedBox(width: 4),
-                                        StickerButton(
-                                          tooltip: 'Quitar de la biblioteca',
-                                          icon: Icons.close_rounded,
-                                          onPressed: remove,
-                                          fill: PosterStyle.removeButton,
-                                          foreground: PosterStyle.removeIcon,
-                                          size: 30,
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 7),
-                      MarkerText(
-                        game.displayName,
-                        size: 16,
-                        maxLines: 2,
-                        height: 1.0,
-                      ),
-                      const SizedBox(height: 5),
-                      LabelStrip(
-                        game.platform.label.toUpperCase(),
-                        color: game.platform.color,
-                        size: LakraText.micro,
-                      ),
-                    ],
+                // Velo de apagado de las no enfocadas.
+                IgnorePointer(
+                  child: AnimatedOpacity(
+                    opacity: widget.dimmed && !lit ? 0.4 : 0,
+                    duration: const Duration(milliseconds: 280),
+                    child: ColoredBox(color: PosterStyle.dim),
                   ),
                 ),
-              ),
-            ),
-          ),
-        ),
-        Positioned(
-          top: -12,
-          left: width / 2 - 34,
-          child: IgnorePointer(child: Tape(angle: tapeAngle)),
-        ),
-        Positioned(
-          top: -12,
-          right: -12,
-          child: StickerButton(
-            tooltip: game.isFavorite
-                ? 'Quitar de favoritos'
-                : 'Marcar favorito',
-            icon: game.isFavorite
-                ? Icons.star_rounded
-                : Icons.star_outline_rounded,
-            onPressed: onToggleFavorite,
-            fill: game.isFavorite
-                ? PosterStyle.favoriteOn
-                : PosterStyle.favoriteOff,
-            angle: 0.2,
-            size: 34,
-          ),
-        ),
-        if (lit)
-          Positioned.fill(
-            left: -10,
-            top: -10,
-            right: -10,
-            bottom: -10,
-            child: IgnorePointer(
-              child: RepaintBoundary(
-                child: DrawnMarker(
-                  color: markerColorFor(accentColor),
-                  seed: 'sel:${game.id}',
+                // Sombra baja para que se lean los botones sobre la imagen.
+                IgnorePointer(
+                  child: AnimatedOpacity(
+                    opacity: lit ? 1 : 0,
+                    duration: const Duration(milliseconds: 240),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.bottomCenter,
+                          end: Alignment.center,
+                          colors: [PosterStyle.badge, PosterStyle.badgeFade],
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+                Positioned(top: 8, left: 8, child: _platformBadge(game)),
+                Positioned(
+                  left: 8,
+                  bottom: 8,
+                  child: AnimatedOpacity(
+                    opacity: lit ? 1 : 0,
+                    duration: const Duration(milliseconds: 200),
+                    child: IgnorePointer(
+                      ignoring: !lit,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _ToolButton(
+                            tooltip: 'Editar nombre y portada',
+                            icon: Icons.edit_outlined,
+                            onPressed: widget.onEdit,
+                          ),
+                          if (widget.onRemove case final remove?) ...[
+                            const SizedBox(width: 28),
+                            _ToolButton(
+                              tooltip: 'Quitar de la biblioteca',
+                              icon: Icons.delete_outline_rounded,
+                              hoverFill: PosterStyle.removeHover,
+                              onPressed: remove,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
+        ),
+        Positioned(
+          top: 8,
+          right: 8,
+          child: AnimatedOpacity(
+            opacity: lit || game.isFavorite ? 1 : 0,
+            duration: const Duration(milliseconds: 200),
+            child: _ToolButton(
+              tooltip: game.isFavorite
+                  ? 'Quitar de favoritos'
+                  : 'Marcar favorito',
+              icon: Icons.star_rounded,
+              customIcon: Icon(
+                game.isFavorite
+                    ? Icons.star_rounded
+                    : Icons.star_outline_rounded,
+                size: 24,
+                color: game.isFavorite
+                    ? PosterStyle.favoriteOn
+                    : PosterStyle.favoriteOff,
+              ),
+              onPressed: widget.onToggleFavorite,
+            ),
+          ),
+        ),
+        Positioned.fill(
+          left: -7,
+          top: -7,
+          right: -7,
+          bottom: -7,
+          child: IgnorePointer(
+            child: SprayCorners(active: lit, color: widget.accentColor),
+          ),
+        ),
       ],
     );
   }
 
+  Widget _platformBadge(Game game) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: PosterStyle.badge,
+        border: Border(left: BorderSide(color: game.platform.color, width: 3)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+        child: Text(
+          game.platform.label.toUpperCase(),
+          style: TextStyle(
+            fontFamily: LakraFonts.label,
+            fontWeight: FontWeight.w700,
+            fontSize: LakraText.micro,
+            letterSpacing: 0.9,
+            color: PosterStyle.badgeText,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _art() {
+    final game = widget.game;
     final fallback = DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -248,21 +266,140 @@ class PosterCard extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: [
             game.platform.color.withValues(alpha: 0.85),
-            game.platform.color.withValues(alpha: 0.45),
+            game.platform.color.withValues(alpha: 0.35),
           ],
         ),
       ),
       child: Center(
         child: StencilText(
           game.displayName.isEmpty ? '?' : game.displayName[0].toUpperCase(),
-          size: 72,
+          size: 96,
           color: PosterStyle.fallbackLetter.withValues(alpha: 0.9),
           shadow: PosterStyle.fallbackShadow.withValues(alpha: 0.4),
         ),
       ),
     );
-    final provider = coverProviderFor(game, cacheWidth: 380);
+    final provider = coverProviderFor(game, cacheWidth: 420);
     if (provider == null) return fallback;
     return CoverArt(image: provider, fallback: fallback);
+  }
+
+  // ------------------------------------------------------------- Texto
+
+  Widget _caption(bool lit) {
+    final game = widget.game;
+    final hours = game.playTimeSeconds / 3600;
+    final detail = game.playTimeSeconds > 0
+        ? '${hours < 10 ? hours.toStringAsFixed(1) : hours.round()} h jugadas'
+        : game.tags.isNotEmpty
+        ? game.tags.first
+        : 'Sin jugar';
+    return SizedBox(
+      height: posterCaptionHeight - 10,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AnimatedDefaultTextStyle(
+            duration: const Duration(milliseconds: 200),
+            style: TextStyle(
+              fontFamily: LakraFonts.marker,
+              fontWeight: FontWeight.w700,
+              fontSize: 17,
+              height: 1.15,
+              color: lit
+                  ? PosterStyle.title
+                  : PosterStyle.title.withValues(alpha: 0.78),
+            ),
+            child: Text(
+              game.displayName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            detail,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: LakraFonts.label,
+              fontWeight: FontWeight.w600,
+              fontSize: LakraText.micro,
+              letterSpacing: 0.6,
+              color: PosterStyle.subtitle,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Botón cuadrado pequeño sobre la portada (favorito, editar, quitar).
+class _ToolButton extends StatefulWidget {
+  const _ToolButton({
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+    this.customIcon,
+    this.hoverFill,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final Widget? customIcon;
+  final VoidCallback onPressed;
+  final Color? hoverFill;
+
+  @override
+  State<_ToolButton> createState() => _ToolButtonState();
+}
+
+class _ToolButtonState extends State<_ToolButton> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final hoverFill = widget.hoverFill ?? PosterStyle.toolForeground;
+    final fill = _hovered ? hoverFill : PosterStyle.toolBackground;
+    final foreground = _hovered
+        ? (widget.hoverFill == null
+              ? PosterStyle.toolBackground
+              : PosterStyle.toolForeground)
+        : PosterStyle.toolForeground;
+    return Tooltip(
+      message: widget.tooltip,
+      child: Semantics(
+        button: true,
+        label: widget.tooltip,
+        child: MouseRegion(
+          onEnter: (_) => setState(() => _hovered = true),
+          onExit: (_) => setState(() => _hovered = false),
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            onTap: widget.onPressed,
+            behavior: HitTestBehavior.opaque,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 140),
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: widget.customIcon == null
+                    ? fill
+                    : PosterStyle.toolBackground,
+                border: Border.all(
+                  color: widget.customIcon != null && _hovered
+                      ? PosterStyle.toolForeground
+                      : PosterStyle.border,
+                ),
+              ),
+              child:
+                  widget.customIcon ??
+                  Icon(widget.icon, size: 19, color: foreground),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

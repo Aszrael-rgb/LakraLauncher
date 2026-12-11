@@ -4,39 +4,36 @@ import 'package:lakra_launcher/theme/palette.dart';
 
 /// La tienda de la esquina.
 abstract final class StoreStyle {
-  // Toldo
-  static const awningStripe = LakraColors.red;
-  static const awningStripeAlt = LakraColors.white;
-  static const awningLine = LakraColors.ink;
+  // Cinta de precaución bajo la cabecera
+  static Color get awningStripe => LakraColors.accent;
+  static Color get awningStripeAlt => LakraColors.onFg;
+  static Color get awningLine => LakraColors.onFg;
 
-  // Rótulo
-  static const signBackground = LakraColors.ink;
-  static const signBorder = LakraColors.yellow;
-  static const signText = LakraColors.white;
-  static const signShadows = [
-    BoxShadow(color: Color(0x99000000), offset: Offset(-2, 4), blurRadius: 3),
-    BoxShadow(color: Color(0x73000000), offset: Offset(-8, 16), blurRadius: 22),
-  ];
-  static const tagline = LakraColors.cream;
+  // Título
+  static Color get signText => LakraColors.fg;
+  static Color get tagline => LakraColors.fgDim;
 
   // Botones y búsqueda
-  static const backButton = LakraColors.white;
-  static const sourceButton = LakraColors.white;
-  static const sourceButtonSelected = LakraColors.yellow;
-  static const searchBackground = LakraColors.white;
-  static const searchInk = LakraColors.ink; // borde, icono y texto
-  static const searchHint = LakraColors.subtle;
-  static const searchCursor = LakraColors.red;
+  static Color get backButton => LakraColors.fg;
+  static Color get sourceButton => LakraColors.surfaceLift;
+  static Color get sourceButtonSelected => LakraColors.accent;
+  static Color get searchInk => LakraColors.fg; // texto e icono
+  static Color get searchLine => LakraColors.line;
+  static Color get searchHint => LakraColors.fgDim;
+  static Color get searchCursor => LakraColors.fg;
 
   // Fichas
-  static const cardPaper = LakraColors.white;
-  static const cardBorder = LakraColors.ink;
-  static const cardImageBackground = LakraColors.paperShade;
-  static const cardTag = LakraColors.red;
+  static Color get cardPaper => LakraColors.surface;
+  static Color get cardBorder => LakraColors.line;
+  static Color get cardImageBackground => LakraColors.surfaceLift;
+  static Color get cardTitle => LakraColors.fg;
+  static Color get cardTag => LakraColors.accentInk;
 
   // Avisos
-  static const loadingSticker = LakraColors.yellow;
-  static const spinner = LakraColors.ink;
-  static const messageIcon = LakraColors.red;
-  static const retryButton = LakraColors.yellow;
+  static Color get loadingSticker => LakraColors.accent;
+  static Color get spinner => LakraColors.accent;
+  static Color get messageIcon => LakraColors.accentInk;
+  static Color get messageTitle => LakraColors.fg;
+  static Color get messageDetail => LakraColors.fgDim;
+  static Color get retryButton => LakraColors.accent;
 }

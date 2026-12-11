@@ -119,7 +119,7 @@ jobs:
               dist/LakraLauncher-Setup-x64.sha256 `
               dist/LakraLauncher-Portable-x64.exe `
               dist/LakraLauncher-Portable-x64.sha256 `
-              --title "LakraLauncher $env:APP_VERSION" `
+              --title "LKR Launcher $env:APP_VERSION" `
               --draft `
               --generate-notes
             if ($LASTEXITCODE -ne 0) { throw "Creating the draft release failed with exit code $LASTEXITCODE" }

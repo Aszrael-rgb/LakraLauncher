@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:lakra_launcher/features/library/models/game.dart';
 import 'package:lakra_launcher/theme/motion.dart';
 
-/// La portada enfocada aparece como un cartel pegado muy desvaído al fondo.
+/// La portada enfocada aparece muy desenfocada al fondo, como un resplandor.
 class GhostCover extends StatelessWidget {
   const GhostCover({super.key, required this.game});
 
@@ -38,8 +38,8 @@ class GhostCover extends StatelessWidget {
       child: SizedBox.expand(
         key: ValueKey(game?.id),
         child: ImageFiltered(
-          imageFilter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-          child: Opacity(opacity: 0.2, child: image),
+          imageFilter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
+          child: Opacity(opacity: 0.32, child: image),
         ),
       ),
     );

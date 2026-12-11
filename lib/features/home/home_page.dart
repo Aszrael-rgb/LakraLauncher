@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import 'package:lakra_launcher/theme/components/header_style.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:window_manager/window_manager.dart';
@@ -25,6 +27,8 @@ import 'package:lakra_launcher/features/store/corner_store_screen.dart';
 import 'package:lakra_launcher/features/updates/launcher_update_service.dart';
 import 'package:lakra_launcher/features/updates/update_prompt.dart';
 import 'package:lakra_launcher/features/updates/download_manager_dialog.dart';
+import 'package:lakra_launcher/features/updates/update_badge.dart';
+import 'package:lakra_launcher/shared/animations/launch_sequence.dart';
 import 'package:lakra_launcher/shared/animations/lights_on_overlay.dart';
 import 'package:lakra_launcher/shared/input/gamepad_input.dart';
 import 'package:lakra_launcher/shared/widgets/gamepad_keyboard.dart';
@@ -42,7 +46,9 @@ class LakraHomePage extends ConsumerStatefulWidget {
 
 /// Estado de [LakraHomePage]: sección activa, selección y mando.
 class LakraHomePageState extends ConsumerState<LakraHomePage> {
-  final _updateService = LauncherUpdateService();
+  late final LauncherUpdateService _updateService = ref.read(
+    launcherUpdateServiceProvider,
+  );
   final _searchController = TextEditingController();
   final _searchFocus = FocusNode();
   final _detailScrollController = ScrollController();
@@ -51,6 +57,10 @@ class LakraHomePageState extends ConsumerState<LakraHomePage> {
   String? _launchError;
   String? _selectedGameId;
   Timer? _updateTimer;
+  Timer? _playTimeTimer;
+  String? _playTimeGameId;
+  DateTime? _playTimeCheckpoint;
+  Future<void> _playTimeSave = Future<void>.value();
   _LauncherSection _activeSection = _LauncherSection.library;
 
   @override
@@ -58,7 +68,13 @@ class LakraHomePageState extends ConsumerState<LakraHomePage> {
     super.initState();
     GamepadInput.register(this, _handleGamepadAction);
     _updateTimer = Timer(const Duration(seconds: 8), () {
-      if (mounted) unawaited(checkForAppUpdate(context, _updateService));
+      if (!mounted) return;
+      unawaited(checkForAppUpdate(context, _updateService));
+      // El launcher vive en segundo plano durante días: vuelve a mirar de vez
+      // en cuando para que el aviso aparezca sin reiniciarlo.
+      _updateTimer = Timer.periodic(const Duration(hours: 6), (_) {
+        if (mounted) unawaited(checkForAppUpdate(context, _updateService));
+      });
     });
   }
 
@@ -66,7 +82,7 @@ class LakraHomePageState extends ConsumerState<LakraHomePage> {
   void dispose() {
     GamepadInput.unregister(this);
     _updateTimer?.cancel();
-    _updateService.close();
+    _playTimeTimer?.cancel();
     _selection.dispose();
     _searchController.dispose();
     _searchFocus.dispose();
@@ -171,6 +187,47 @@ class LakraHomePageState extends ConsumerState<LakraHomePage> {
 
   void focusSearch() => _searchFocus.requestFocus();
 
+  /// La ventana se oculta al lanzar un juego. Mientras está oculta se guarda
+  /// el tiempo por tramos y se cierra la sesión al volver al launcher.
+  void onLauncherFocused() => _finishPlaySession();
+
+  void _startPlaySession(Game game) {
+    _finishPlaySession();
+    _playTimeGameId = game.id;
+    _playTimeCheckpoint = DateTime.now();
+    _playTimeTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      _savePlayTimeCheckpoint();
+    });
+  }
+
+  void _savePlayTimeCheckpoint() {
+    final gameId = _playTimeGameId;
+    final checkpoint = _playTimeCheckpoint;
+    if (gameId == null || checkpoint == null) return;
+    final now = DateTime.now();
+    _playTimeCheckpoint = now;
+    final elapsed = now.difference(checkpoint);
+    _playTimeSave = _playTimeSave
+        .then((_) async {
+          await ref
+              .read(gamePresentationStoreProvider)
+              .addPlayedTime(gameId, elapsed);
+          ref.invalidate(presentedGamesProvider);
+        })
+        .catchError((Object error, StackTrace stack) {
+          debugPrint('No se pudo guardar el tiempo jugado: $error');
+        });
+  }
+
+  void _finishPlaySession() {
+    if (_playTimeGameId == null) return;
+    _playTimeTimer?.cancel();
+    _playTimeTimer = null;
+    _savePlayTimeCheckpoint();
+    _playTimeGameId = null;
+    _playTimeCheckpoint = null;
+  }
+
   Game? _findGame(List<Game>? games, String? id) {
     for (final game in games ?? const <Game>[]) {
       if (game.id == id) return game;
@@ -191,14 +248,27 @@ class LakraHomePageState extends ConsumerState<LakraHomePage> {
     }
   }
 
+  bool get _calmMotion =>
+      ref.read(reduceMotionProvider) ||
+      MediaQuery.maybeDisableAnimationsOf(context) == true;
+
   Future<void> _launch(Game game) async {
     setState(() => _launchError = null);
+    // El juego arranca ya; la secuencia solo acompaña hasta que se aparta el
+    // popup. Con "Reducir animaciones" no se muestra.
+    final sequence = _calmMotion
+        ? null
+        : LaunchSequence.show(context, game.name);
     try {
       await ref.read(gameLauncherProvider).launch(game);
+      _startPlaySession(game);
+      await sequence?.completed;
       // El popup se aparta mientras juegas.
       await windowManager.hide();
     } catch (error) {
       if (mounted) setState(() => _launchError = error.toString());
+    } finally {
+      sequence?.dismiss();
     }
   }
 
@@ -318,6 +388,7 @@ class LakraHomePageState extends ConsumerState<LakraHomePage> {
                             accentColor,
                             query,
                           ),
+                          Container(height: 1, color: HeaderStyle.line),
                           Expanded(
                             child: SectionSwitcher(
                               child: _section(

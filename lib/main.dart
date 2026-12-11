@@ -9,6 +9,7 @@ Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   LaunchOptions.startHidden = args.contains(LaunchOptions.hiddenFlag);
   LaunchOptions.isPortable = args.contains(LaunchOptions.portableFlag);
+  LaunchOptions.portableExePath = LaunchOptions.portableExeFrom(args);
   await setUpWindow();
   runApp(const ProviderScope(child: LakraLauncherApp()));
 }

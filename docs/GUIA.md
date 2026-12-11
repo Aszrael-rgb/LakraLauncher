@@ -11,10 +11,10 @@ lib/
 ├── config/          Nombre, tamaño de ventana y atajos de teclado
 ├── theme/           TODO el aspecto: colores, fuentes, sombras y duraciones
 │   └── components/  Un archivo de colores por cada parte de la pantalla
-├── shared/          Piezas que usan varias pantallas (papel, pegatinas, animaciones, mando)
+├── shared/          Piezas que usan varias pantallas (botones, etiquetas, animaciones, mando)
 └── features/        Una carpeta por función
     ├── home/          Pantalla principal, cabecera y pie
-    ├── library/       Juegos: modelos, escaneo, muro, lista, persiana y diálogos
+    ├── library/       Juegos: modelos, escaneo, cuadrícula, lista, panel de foco y diálogos
     ├── game_detail/   Ficha de un juego
     ├── big_picture/   Modo Big Picture
     ├── store/         La tienda de la esquina
@@ -36,36 +36,35 @@ Dentro de cada función, las carpetas significan siempre lo mismo:
 
 Hay dos niveles:
 
-1. **En toda la app** (por ejemplo, el rojo o la tinta): `theme/palette.dart`.
-2. **Solo en una parte**: su archivo en `theme/components/`. Cambia ahí la línea, por ejemplo
-   `static const fill = LakraColors.red;` por `static const fill = LakraColors.blue;`
-   o por un color propio: `static const fill = Color(0xFF00AA88);`
+1. **En toda la app**: `theme/palette.dart`. La paleta actual tiene modo Día y Noche.
+2. **Solo en una parte**: su archivo en `theme/components/`, usando los colores
+   semánticos de `LakraColors`.
 
 | Qué | Archivo |
 | --- | --- |
 | Paleta general | `theme/palette.dart` |
-| Colores de acento que se eligen en Configuración | `theme/accent_colors.dart` |
+| Selector de color y mascota | `features/settings/sections/color_section.dart` |
 | Color e icono de cada plataforma (Steam, Epic…) | `theme/platform_style.dart` |
 | Botones, campos de texto, diálogos y avisos estándar | `theme/app_theme.dart` |
-| Sombras de carteles y papeles | `theme/shadows.dart` |
-| Pared de ladrillo | `theme/components/wall_style.dart` |
+| Sombras de portadas y paneles | `theme/shadows.dart` |
+| Mascota junto a la ventana | `app/shell/mascot_window.dart`, `windows/runner/mascot_overlay.cpp` |
 | Fondo de la ventana y carteles de carga | `theme/components/home_style.dart` |
 | Cabecera: pestañas y búsqueda | `theme/components/header_style.dart` |
 | Título grande de sección | `theme/components/title_style.dart` |
 | Botones redondos de la cabecera | `theme/components/grit_button_style.dart` |
 | Pie de la biblioteca | `theme/components/footer_style.dart` |
-| Carteles del muro | `theme/components/poster_style.dart` |
+| Portadas de la cuadrícula | `theme/components/poster_style.dart` |
 | Filas de la vista de lista | `theme/components/ticket_style.dart` |
-| Persiana del juego enfocado | `theme/components/featured_door_style.dart` |
+| Panel del juego enfocado | `theme/components/spotlight_style.dart` |
 | Botón **JUGAR** | `theme/components/play_button_style.dart` |
 | Ficha del juego | `theme/components/game_detail_style.dart` |
 | Big Picture | `theme/components/big_picture_style.dart` |
 | La tienda de la esquina | `theme/components/store_style.dart` |
 | Ventana de configuración | `theme/components/settings_style.dart` |
 | Selector de géneros y teclado en pantalla | `theme/components/dialog_style.dart` |
-| Pegatinas | `theme/components/sticker_style.dart` |
+| Botones y etiquetas planas | `theme/components/sticker_style.dart` |
 | Tiras de rotuladora | `theme/components/label_strip_style.dart` |
-| Papel y cinta adhesiva | `theme/components/paper_style.dart` |
+| Hojas de hueso (avisos) | `theme/components/paper_style.dart` |
 | Botones del mando y teclas | `theme/components/button_prompt_style.dart` |
 | Aviso de biblioteca vacía | `theme/components/empty_state_style.dart` |
 | Encendido de la luz al abrir | `theme/components/lights_style.dart` |
@@ -124,7 +123,7 @@ flutter analyze
 flutter test
 ```
 
-Si cambias a propósito el dibujo de la pared de ladrillo, regenera su imagen de
+Si cambias a propósito el dibujo de la pared de hormigón, regenera su imagen de
 referencia:
 
 ```powershell

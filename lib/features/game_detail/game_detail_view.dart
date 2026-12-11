@@ -3,11 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:lakra_launcher/features/game_detail/widgets/detail_poster.dart';
 import 'package:lakra_launcher/features/game_detail/widgets/detail_sheet.dart';
 import 'package:lakra_launcher/features/library/models/game.dart';
-import 'package:lakra_launcher/shared/widgets/sticker_button.dart';
-import 'package:lakra_launcher/theme/components/game_detail_style.dart';
+import 'package:lakra_launcher/shared/widgets/grit_button.dart';
 
-/// Ficha del juego: el cartel se despega de la pared y queda en primer plano,
-/// con la información escrita en una hoja de papel a su lado.
+/// Ficha del juego: la portada grande a la izquierda y, a su lado, el panel
+/// con el nombre, los datos y la descripción.
 class GameDetailView extends StatelessWidget {
   const GameDetailView({
     super.key,
@@ -50,12 +49,10 @@ class GameDetailView extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    StickerButton(
-                      tooltip: 'Volver al muro',
-                      label: '← VOLVER',
+                    GritButton(
+                      tooltip: 'Volver a la biblioteca',
+                      icon: Icons.arrow_back_rounded,
                       onPressed: onBack,
-                      fill: GameDetailStyle.backButton,
-                      angle: -0.03,
                     ),
                   ],
                 ),

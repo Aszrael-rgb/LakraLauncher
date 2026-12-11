@@ -4,7 +4,14 @@ import unittest
 from unittest.mock import patch
 from uuid import uuid4
 
-from app.database import connect, get_catalog, init_db, is_catalog_stale, replace_catalog
+from app.database import (
+    catalog_age_seconds,
+    connect,
+    get_catalog,
+    init_db,
+    is_catalog_stale,
+    replace_catalog,
+)
 
 
 class CatalogDatabaseTests(unittest.TestCase):
@@ -104,6 +111,17 @@ class CatalogDatabaseTests(unittest.TestCase):
         finally:
             connection.close()
         self.assertTrue(is_catalog_stale(self.source_id))
+
+    def test_catalog_age_is_none_when_empty_and_small_after_write(self) -> None:
+        self.assertIsNone(catalog_age_seconds(self.source_id))
+        replace_catalog(
+            self.source_id,
+            "Example",
+            [{"id": "one", "title": "Game", "url": "https://example.test/one"}],
+        )
+        age = catalog_age_seconds(self.source_id)
+        self.assertIsNotNone(age)
+        self.assertLess(age, 60)
 
 
 if __name__ == "__main__":

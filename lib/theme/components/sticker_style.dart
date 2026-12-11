@@ -2,14 +2,11 @@ import 'package:flutter/material.dart';
 
 import 'package:lakra_launcher/theme/palette.dart';
 
-/// Pegatinas y botones-pegatina.
+/// Botones y etiquetas planas (antes pegatinas).
 abstract final class StickerStyle {
-  static const fill = LakraColors.yellow;
-  static const foreground = LakraColors.ink;
-  static const rim = LakraColors.white; // borde troquelado
-  static const outline = LakraColors.ink;
-  static const shadows = [
-    BoxShadow(color: Color(0x80000000), blurRadius: 3, offset: Offset(-1.5, 3)),
-    BoxShadow(color: Color(0x59000000), blurRadius: 12, offset: Offset(-4, 9)),
-  ];
+  static Color get fill => LakraColors.accent;
+  static Color get foreground => LakraColors.onAccent;
+  static const rim = Color(0x00000000); // sin borde troquelado
+  static Color get outline => LakraColors.onFg;
+  static const shadows = <BoxShadow>[];
 }

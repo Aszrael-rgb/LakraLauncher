@@ -2,7 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+
+import 'package:lakra_launcher/app/launch_options.dart';
 
 const launcherAppVersion = String.fromEnvironment(
   'APP_VERSION',
@@ -15,8 +18,8 @@ class LauncherRelease {
     required this.version,
     required this.name,
     required this.notes,
-    required this.installerUrl,
-    required this.checksumUrl,
+    this.installerUrl,
+    this.checksumUrl,
     this.portableUrl,
     this.portableChecksumUrl,
   });
@@ -24,16 +27,23 @@ class LauncherRelease {
   final String version;
   final String name;
   final String notes;
-  final Uri installerUrl;
-  final Uri checksumUrl;
+  final Uri? installerUrl;
+  final Uri? checksumUrl;
   final Uri? portableUrl;
   final Uri? portableChecksumUrl;
+
+  bool get hasInstaller => installerUrl != null && checksumUrl != null;
+  bool get hasPortable => portableUrl != null && portableChecksumUrl != null;
 }
 
-/// Consulta las releases de GitHub y descarga el instalador.
+/// Progreso de una descarga: bytes recibidos y total (null si no se conoce).
+typedef DownloadProgress = void Function(int received, int? total);
+
+/// Consulta las releases de GitHub, descarga la actualización y la aplica.
 class LauncherUpdateService {
-  LauncherUpdateService({http.Client? client})
-    : _client = client ?? http.Client();
+  LauncherUpdateService({http.Client? client, bool? portable})
+    : _client = client ?? http.Client(),
+      _portable = portable ?? LaunchOptions.isPortable;
 
   static const _repository = 'Aszrael-rgb/LakraLauncher';
   static const _installerName = 'LakraLauncher-Setup-x64.exe';
@@ -42,10 +52,24 @@ class LauncherUpdateService {
   static const _portableChecksumName = 'LakraLauncher-Portable-x64.sha256';
 
   final http.Client _client;
+  final bool _portable;
+
+  /// Última versión nueva encontrada (null si no hay). La cabecera la escucha
+  /// para marcar el gestor de actualizaciones sin tener que abrirlo.
+  final available = ValueNotifier<LauncherRelease?>(null);
+
+  /// Versión por la que ya se preguntó en esta sesión, para no repetir el
+  /// aviso en cada comprobación periódica.
+  String? promptedVersion;
 
   Future<LauncherRelease?> checkForUpdate() async {
     if (!Platform.isWindows) return null;
+    final release = await _fetchLatest();
+    available.value = release;
+    return release;
+  }
 
+  Future<LauncherRelease?> _fetchLatest() async {
     final response = await _client
         .get(
           Uri.https('api.github.com', '/repos/$_repository/releases/latest'),
@@ -86,17 +110,23 @@ class LauncherUpdateService {
         portableChecksumUrl = Uri.tryParse(url);
       }
     }
-    if (installerUrl == null || checksumUrl == null) return null;
-    if (installerUrl.scheme != 'https' ||
-        checksumUrl.scheme != 'https' ||
-        installerUrl.host != 'github.com' ||
-        checksumUrl.host != 'github.com' ||
-        (portableUrl != null &&
-            (portableUrl.scheme != 'https' ||
-                portableUrl.host != 'github.com')) ||
-        (portableChecksumUrl != null &&
-            (portableChecksumUrl.scheme != 'https' ||
-                portableChecksumUrl.host != 'github.com'))) {
+    // Solo descargas de GitHub por HTTPS.
+    for (final url in [
+      installerUrl,
+      checksumUrl,
+      portableUrl,
+      portableChecksumUrl,
+    ]) {
+      if (url != null && (url.scheme != 'https' || url.host != 'github.com')) {
+        return null;
+      }
+    }
+    // Cada edición necesita su propio paquete: la portable se actualiza con
+    // la portable y la instalada con el instalador.
+    if (_portable && (portableUrl == null || portableChecksumUrl == null)) {
+      return null;
+    }
+    if (!_portable && (installerUrl == null || checksumUrl == null)) {
       return null;
     }
 
@@ -104,7 +134,7 @@ class LauncherUpdateService {
       version: version,
       name: title is String && title.isNotEmpty
           ? title
-          : 'LakraLauncher $version',
+          : 'Lakra Launcher $version',
       notes: notes is String
           ? notes.trim().substring(0, notes.trim().length.clamp(0, 600))
           : '',
@@ -115,69 +145,124 @@ class LauncherUpdateService {
     );
   }
 
-  Future<File> downloadInstaller(LauncherRelease release) async {
+  /// Descarga y verifica el paquete de esta edición (portable o instalador)
+  /// en una carpeta temporal.
+  Future<File> downloadUpdate(
+    LauncherRelease release, {
+    DownloadProgress? onProgress,
+  }) async {
+    final url = _portable ? release.portableUrl : release.installerUrl;
+    final checksumUrl = _portable
+        ? release.portableChecksumUrl
+        : release.checksumUrl;
+    if (url == null || checksumUrl == null) {
+      throw const HttpException(
+        'Esta release no incluye el paquete para esta edición.',
+      );
+    }
     final directory = await Directory.systemTemp.createTemp('lakra-update-');
-    final installer = File(
-      '${directory.path}${Platform.pathSeparator}LakraLauncher-Setup-x64.exe',
+    final file = File(
+      '${directory.path}${Platform.pathSeparator}'
+      '${_portable ? _portableName : _installerName}',
     );
     try {
-      final checksum = await _downloadText(release.checksumUrl);
-      final expected = checksum
-          .trim()
-          .split(RegExp(r'\s+'))
-          .first
-          .toLowerCase();
+      final expected = (await _downloadText(
+        checksumUrl,
+      )).trim().split(RegExp(r'\s+')).first.toLowerCase();
       if (!RegExp(r'^[a-f0-9]{64}$').hasMatch(expected)) {
         throw const FormatException('El checksum de la release no es válido.');
       }
-
-      await _downloadFile(release.installerUrl, installer);
-      final actual = await installer.openRead().transform(sha256).first;
+      await _downloadFile(url, file, onProgress);
+      final actual = await file.openRead().transform(sha256).first;
       if (actual.toString() != expected) {
         throw const FormatException(
-          'La descarga del instalador no superó la verificación.',
+          'La descarga no superó la verificación SHA-256.',
         );
       }
-      return installer;
+      return file;
     } catch (_) {
       if (await directory.exists()) await directory.delete(recursive: true);
       rethrow;
     }
   }
 
-  Future<File> downloadPortable(LauncherRelease release) async {
-    final url = release.portableUrl;
-    final checksumUrl = release.portableChecksumUrl;
-    if (url == null || checksumUrl == null)
-      throw const HttpException(
-        'Esta release todavía no incluye el paquete portable.',
-      );
-    final directory = Directory(
-      '${Platform.environment['USERPROFILE']}\\Downloads',
-    );
-    await directory.create(recursive: true);
-    final file = File('${directory.path}\\LakraLauncher-Portable-x64.exe');
-    final checksum = (await _downloadText(
-      checksumUrl,
-    )).trim().split(RegExp(r'\s+')).first.toLowerCase();
-    if (!RegExp(r'^[a-f0-9]{64}$').hasMatch(checksum))
-      throw const FormatException('El checksum portable no es válido.');
-    try {
-      await _downloadFile(url, file);
-      final actual = await file.openRead().transform(sha256).first;
-      if (actual.toString() != checksum) {
-        throw const FormatException(
-          'La descarga portable no superó la verificación SHA-256.',
-        );
-      }
-      return file;
-    } catch (_) {
-      if (await file.exists()) await file.delete();
-      rethrow;
+  /// Deja preparada la instalación de [update] para cuando el launcher se
+  /// cierre. Después hay que cerrar la aplicación (ver `update_apply.dart`).
+  ///
+  /// - Instalada: el instalador en modo silencioso cierra la app, actualiza y
+  ///   vuelve a abrirla.
+  /// - Portable: un script espera a que termine este proceso, reemplaza el
+  ///   .exe portable que abrió el usuario (para que la próxima vez arranque ya
+  ///   la versión nueva) y lo ejecuta; el .exe desempaqueta la versión nueva.
+  Future<void> scheduleInstall(File update) async {
+    if (!_portable) {
+      await Process.start(update.path, const [
+        '/VERYSILENT',
+        '/SUPPRESSMSGBOXES',
+        '/NORESTART',
+        '/CLOSEAPPLICATIONS',
+      ], mode: ProcessStartMode.detached);
+      return;
     }
+    final script = File(
+      '${update.parent.path}${Platform.pathSeparator}apply-update.ps1',
+    );
+    await script.writeAsString(portableSwapScript);
+    await Process.start('powershell.exe', [
+      '-NoProfile',
+      '-ExecutionPolicy',
+      'Bypass',
+      '-WindowStyle',
+      'Hidden',
+      '-File',
+      script.path,
+      '-AppPid',
+      '$pid',
+      '-Source',
+      update.path,
+      '-Target',
+      portableTarget(),
+    ], mode: ProcessStartMode.detached);
   }
 
-  Future<void> _downloadFile(Uri uri, File file) async {
+  /// Dónde dejar el .exe portable nuevo: el que abrió el usuario (lo indica el
+  /// propio .exe al arrancar) o, en versiones antiguas que no lo indican,
+  /// Descargas, que es donde suele estar.
+  static String portableTarget({
+    String? launchedFrom,
+    Map<String, String>? environment,
+  }) {
+    final exe = launchedFrom ?? LaunchOptions.portableExePath;
+    if (exe != null && exe.toLowerCase().endsWith('.exe')) return exe;
+    final env = environment ?? Platform.environment;
+    return '${env['USERPROFILE']}\\Downloads\\$_portableName';
+  }
+
+  @visibleForTesting
+  static const portableSwapScript = r'''
+param([int]$AppPid, [string]$Source, [string]$Target)
+# Espera a que Lakra Launcher se cierre, reemplaza el .exe portable y lo abre.
+$ErrorActionPreference = 'SilentlyContinue'
+Wait-Process -Id $AppPid -Timeout 60
+Start-Sleep -Milliseconds 800
+$run = $Source
+try {
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Target) | Out-Null
+    Copy-Item -LiteralPath $Source -Destination $Target -Force -ErrorAction Stop
+    $run = $Target
+} catch { }
+Start-Process -FilePath $run
+if ($run -eq $Target) {
+    Start-Sleep -Seconds 3
+    Remove-Item -LiteralPath (Split-Path -Parent $Source) -Recurse -Force
+}
+''';
+
+  Future<void> _downloadFile(
+    Uri uri,
+    File file, [
+    DownloadProgress? onProgress,
+  ]) async {
     final client = HttpClient();
     try {
       final request = await client
@@ -193,7 +278,21 @@ class LauncherUpdateService {
           uri: uri,
         );
       }
-      await response.pipe(file.openWrite()).timeout(const Duration(minutes: 5));
+      final total = response.contentLength > 0 ? response.contentLength : null;
+      var received = 0;
+      final sink = file.openWrite();
+      try {
+        await response
+            .map((chunk) {
+              received += chunk.length;
+              onProgress?.call(received, total);
+              return chunk;
+            })
+            .pipe(sink)
+            .timeout(const Duration(minutes: 10));
+      } finally {
+        await sink.close();
+      }
     } finally {
       client.close(force: true);
     }
@@ -229,5 +328,8 @@ class LauncherUpdateService {
     return false;
   }
 
-  void close() => _client.close();
+  void close() {
+    available.dispose();
+    _client.close();
+  }
 }

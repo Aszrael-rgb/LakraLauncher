@@ -5,7 +5,6 @@ import 'package:lakra_launcher/features/game_detail/widgets/detail_play_button.d
 import 'package:lakra_launcher/features/library/models/game.dart';
 import 'package:lakra_launcher/shared/widgets/label_strip.dart';
 import 'package:lakra_launcher/shared/widgets/marker_text.dart';
-import 'package:lakra_launcher/shared/widgets/paper_sheet.dart';
 import 'package:lakra_launcher/shared/widgets/stencil_text.dart';
 import 'package:lakra_launcher/shared/widgets/sticker.dart';
 import 'package:lakra_launcher/shared/widgets/sticker_button.dart';
@@ -37,108 +36,117 @@ class DetailSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PaperSheet(
-      seed: 'detail-sheet:${game.id}',
-      angle: 0.008,
-      padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          StencilText(
-            game.displayName.toUpperCase(),
-            size: 42,
-            maxLines: 3,
-            color: GameDetailStyle.title,
-            shadow: GameDetailStyle.titleShadow,
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 10,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              LabelStrip(
-                game.platform.label.toUpperCase(),
-                color: game.platform.color,
-                size: LakraText.caption,
-                angle: -0.02,
-              ),
-              Sticker(
-                fill: GameDetailStyle.playTimeSticker,
-                angle: 0.03,
-                radius: 4,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.timer_outlined, size: 17),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        'TIEMPO JUGADO · $_playTime',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontFamily: LakraFonts.label,
-                          fontWeight: FontWeight.w800,
-                          fontSize: LakraText.caption,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: GameDetailStyle.panel,
+        border: Border.all(color: GameDetailStyle.panelBorder),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(28, 24, 28, 28),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            StencilText(
+              game.displayName.toUpperCase(),
+              size: 52,
+              maxLines: 3,
+              color: GameDetailStyle.title,
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                LabelStrip(
+                  game.platform.label.toUpperCase(),
+                  color: game.platform.color,
+                  size: LakraText.caption,
+                  angle: -0.02,
+                ),
+                Sticker(
+                  fill: GameDetailStyle.playTimeSticker,
+                  angle: 0.03,
+                  radius: 4,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.timer_outlined,
+                        size: 17,
+                        color: GameDetailStyle.playTimeForeground,
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          'TIEMPO JUGADO: $_playTime',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: LakraFonts.label,
+                            fontWeight: FontWeight.w800,
+                            fontSize: LakraText.caption,
+                            color: GameDetailStyle.playTimeForeground,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
+              ],
+            ),
+            if (game.tags.isNotEmpty) ...[
+              const SizedBox(height: 20),
+              const DetailHeading('GÉNEROS'),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (i, tag) in game.tags.indexed)
+                    LabelStrip(
+                      tag,
+                      color: i.isEven
+                          ? GameDetailStyle.tagEven
+                          : GameDetailStyle.tagOdd,
+                      angle: (i.isEven ? -1 : 1) * 0.025,
+                    ),
+                ],
               ),
             ],
-          ),
-          if (game.tags.isNotEmpty) ...[
             const SizedBox(height: 20),
-            const DetailHeading('GÉNEROS'),
+            const DetailHeading('SOBRE ESTE JUEGO'),
             const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final (i, tag) in game.tags.indexed)
-                  LabelStrip(
-                    tag,
-                    color: i.isEven
-                        ? GameDetailStyle.tagEven
-                        : GameDetailStyle.tagOdd,
-                    angle: (i.isEven ? -1 : 1) * 0.025,
+            MarkerText(
+              game.description.isEmpty
+                  ? 'Todavía no hay descripción guardada. Puedes buscar el nombre y la carátula oficial del juego en Steam Store.'
+                  : game.description,
+              size: 19,
+              height: 1.4,
+              color: GameDetailStyle.body,
+            ),
+            if (onRefreshMetadata != null) ...[
+              const SizedBox(height: 14),
+              Wrap(
+                children: [
+                  StickerButton(
+                    tooltip: 'Actualizar datos desde Steam',
+                    label: metadataBusy
+                        ? 'BUSCANDO EN STEAM…'
+                        : 'ACTUALIZAR DE STEAM',
+                    onPressed: metadataBusy ? null : onRefreshMetadata,
+                    fill: GameDetailStyle.refreshButton,
                   ),
-              ],
+                ],
+              ),
+            ],
+            const SizedBox(height: 28),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: DetailPlayButton(onPressed: onPlay),
             ),
           ],
-          const SizedBox(height: 20),
-          const DetailHeading('SOBRE ESTE JUEGO'),
-          const SizedBox(height: 8),
-          MarkerText(
-            game.description.isEmpty
-                ? 'Todavía no hay descripción guardada. Puedes buscar el nombre y la carátula oficial del juego en Steam Store.'
-                : game.description,
-            size: 19,
-            height: 1.3,
-          ),
-          if (onRefreshMetadata != null) ...[
-            const SizedBox(height: 14),
-            Wrap(
-              children: [
-                StickerButton(
-                  tooltip: 'Actualizar datos desde Steam',
-                  label: metadataBusy
-                      ? 'BUSCANDO EN STEAM…'
-                      : 'ACTUALIZAR DE STEAM',
-                  onPressed: metadataBusy ? null : onRefreshMetadata,
-                  fill: GameDetailStyle.refreshButton,
-                ),
-              ],
-            ),
-          ],
-          const SizedBox(height: 28),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: DetailPlayButton(onPressed: onPlay),
-          ),
-        ],
+        ),
       ),
     );
   }

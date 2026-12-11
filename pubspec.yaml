@@ -4,7 +4,7 @@ publish_to: 'none'
 
 # Versión de la app (MAYOR.MENOR.PARCHE+compilación). La usan el instalador y la
 # versión portable.
-version: 1.0.0+1
+version: 1.4.0+1
 
 environment:
   sdk: ^3.11.5
@@ -32,6 +32,8 @@ dependencies:
   http: ^1.6.0
   url_launcher: ^6.3.2
   crypto: ^3.0.7
+  video_player: ^2.11.1
+  video_player_win: ^3.3.2
 
 dev_dependencies:
   flutter_test:
@@ -41,6 +43,23 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
+  # Letra gótica del nombre (licencia OFL, ver assets/fonts/OFL-UnifrakturCook.txt).
+  fonts:
+    - family: UnifrakturCook
+      fonts:
+        - asset: assets/fonts/UnifrakturCook-Bold.ttf
+          weight: 700
+
   assets:
     # Icono de la bandeja (ver lib/config/app_config.dart).
     - windows/runner/resources/app_icon.ico
+    # Intro del mono al abrir Lakra Launcher.
+    - assets/videos/lakra_intro.mp4
+    # Mascotas: una por color. El runner nativo las pinta junto a la ventana.
+    - assets/images/mascots/verde-nuclear/
+    - assets/images/mascots/8m/
+    - assets/images/mascots/rojo-puton/
+    - assets/images/mascots/pastas-sonrientes/
+    - assets/images/mascots/peppa/
+    - assets/images/mascots/doritos-blue/
+    - assets/images/mascots/polvito-magico/

@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:lakra_launcher/features/settings/models/launcher_settings.dart';
 import 'package:lakra_launcher/features/settings/providers/launcher_settings_provider.dart';
-import 'package:lakra_launcher/features/settings/sections/accent_section.dart';
 import 'package:lakra_launcher/features/settings/sections/animation_section.dart';
 import 'package:lakra_launcher/features/settings/sections/background_section.dart';
+import 'package:lakra_launcher/features/settings/sections/color_section.dart';
 import 'package:lakra_launcher/features/settings/sections/metadata_section.dart';
 import 'package:lakra_launcher/features/settings/sections/startup_section.dart';
 import 'package:lakra_launcher/features/settings/sections/view_mode_section.dart';
@@ -25,8 +25,8 @@ class SettingsDialog extends ConsumerWidget {
       backgroundColor: DialogStyle.background,
       insetPadding: const EdgeInsets.all(24),
       shape: RoundedRectangleBorder(
-        side: const BorderSide(color: DialogStyle.border, width: 2.5),
-        borderRadius: BorderRadius.circular(4),
+        side: BorderSide(color: DialogStyle.border),
+        borderRadius: BorderRadius.zero,
       ),
       child: SizedBox(
         width: 470,
@@ -69,7 +69,7 @@ class SettingsDialog extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 12),
-            AccentSection(settings: settings),
+            ColorSection(settings: settings),
             const SizedBox(height: 18),
             AnimationSection(settings: settings),
             const SizedBox(height: 15),

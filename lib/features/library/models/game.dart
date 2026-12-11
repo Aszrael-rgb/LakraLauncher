@@ -21,6 +21,7 @@ class Game {
     this.steamAppId,
     this.emulatorPath,
     this.emulatorArguments = '',
+    this.installLocation,
   });
 
   final String id;
@@ -41,6 +42,10 @@ class Game {
 
   /// Optional command-line arguments. `{rom}` is replaced with the ROM path.
   final String emulatorArguments;
+
+  /// Carpeta de instalación que detectó el escáner, si la conoce. No se guarda:
+  /// solo sirve para reconocer el mismo juego visto por varias fuentes.
+  final String? installLocation;
 
   String get displayName {
     if (displayNameOverride?.trim().isNotEmpty == true) {
@@ -85,6 +90,7 @@ class Game {
       steamAppId: steamAppId ?? this.steamAppId,
       emulatorPath: emulatorPath,
       emulatorArguments: emulatorArguments,
+      installLocation: installLocation,
     );
   }
 }

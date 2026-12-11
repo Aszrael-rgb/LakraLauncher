@@ -5,7 +5,7 @@ from typing import Any
 
 # Bump when the scrapers change what they store, so old caches are rebuilt.
 CATALOG_CACHE_VERSION = 2
-CATALOG_CACHE_MAX_AGE_HOURS = 12
+CATALOG_CACHE_MAX_AGE_HOURS = 6
 
 
 def database_path() -> Path:
@@ -99,6 +99,25 @@ def replace_catalog(source_id: str, source_name: str, games: list[dict[str, Any]
         connection.commit()
     finally:
         connection.close()
+
+
+def catalog_age_seconds(source_id: str) -> float | None:
+    """Seconds since the source's cached catalog was written, or None if empty."""
+    connection = connect()
+    try:
+        row = connection.execute(
+            """
+            SELECT (julianday('now') - julianday(MIN(updated_at))) * 86400.0 AS age
+            FROM catalog_items
+            WHERE source_id = ?
+            """,
+            (source_id,),
+        ).fetchone()
+    finally:
+        connection.close()
+    if row is None or row["age"] is None:
+        return None
+    return float(row["age"])
 
 
 def get_catalog(

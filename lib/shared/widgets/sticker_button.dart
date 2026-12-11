@@ -13,9 +13,9 @@ class StickerButton extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.label,
-    this.fill = StickerStyle.fill,
+    this.fill,
     this.angle = 0,
-    this.foreground = StickerStyle.foreground,
+    this.foreground,
     this.size = 40,
   });
 
@@ -23,18 +23,20 @@ class StickerButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final IconData? icon;
   final String? label;
-  final Color fill;
+  final Color? fill;
   final double angle;
-  final Color foreground;
+  final Color? foreground;
   final double size;
 
   @override
   Widget build(BuildContext context) {
+    final foreground = this.foreground ?? StickerStyle.foreground;
     final content = label != null
         ? Text(
             label!,
             style: TextStyle(
               fontFamily: LakraFonts.poster,
+              fontWeight: FontWeight.w900,
               fontSize: 15,
               color: foreground,
               letterSpacing: 1,

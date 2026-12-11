@@ -3,124 +3,120 @@ import 'package:flutter/material.dart';
 import 'palette.dart';
 import 'typography.dart';
 
-/// Fondo del texto seleccionado.
-const _textSelection = Color(0x55FFD100);
-
-/// Tema claro "papel y calle": diálogos de papel con borde de tinta, botones
-/// planos con sombra dura y tipografía de cartel en los títulos.
+/// Tema oscuro con el color de la mascota elegida ([LakraColors.accent]).
 ThemeData buildLakraTheme() {
-  const ink = LakraColors.ink;
+  const fg = LakraColors.fg;
+  final accent = LakraColors.accent;
+  final line = BorderSide(color: LakraColors.line);
+  const brightness = Brightness.dark;
   final base =
       ColorScheme.fromSeed(
-        seedColor: LakraColors.red,
-        brightness: Brightness.light,
-        surface: LakraColors.paper,
+        seedColor: accent,
+        brightness: brightness,
+        surface: LakraColors.surface,
       ).copyWith(
-        primary: ink,
-        onPrimary: LakraColors.white,
-        secondary: LakraColors.red,
-        onSurface: ink,
-        outline: ink,
+        primary: accent,
+        onPrimary: LakraColors.onAccent,
+        secondary: accent,
+        onSurface: fg,
+        outline: LakraColors.line,
       );
   return ThemeData(
     useMaterial3: true,
-    brightness: Brightness.light,
+    brightness: brightness,
     colorScheme: base,
-    scaffoldBackgroundColor: Colors.transparent,
+    scaffoldBackgroundColor: LakraColors.transparent,
     fontFamily: LakraFonts.ui,
-    textSelectionTheme: const TextSelectionThemeData(
-      cursorColor: LakraColors.red,
-      selectionColor: _textSelection,
+    textSelectionTheme: TextSelectionThemeData(
+      cursorColor: accent,
+      selectionColor: accent.withValues(alpha: 0.35),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: LakraColors.paper,
-      surfaceTintColor: Colors.transparent,
-      shape: const RoundedRectangleBorder(
-        side: BorderSide(color: ink, width: 2.5),
-        borderRadius: BorderRadius.all(Radius.circular(4)),
+      backgroundColor: LakraColors.surface,
+      surfaceTintColor: LakraColors.transparent,
+      shape: RoundedRectangleBorder(
+        side: line,
+        borderRadius: BorderRadius.circular(12),
       ),
-      titleTextStyle: const TextStyle(
+      titleTextStyle: TextStyle(
         fontFamily: LakraFonts.poster,
-        fontSize: 24,
-        color: ink,
-        letterSpacing: 1,
+        fontWeight: FontWeight.w900,
+        fontSize: 28,
+        color: fg,
+        letterSpacing: 1.2,
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: ink,
-        foregroundColor: LakraColors.white,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(2)),
-        ),
+        backgroundColor: accent,
+        foregroundColor: LakraColors.onAccent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         textStyle: const TextStyle(
           fontFamily: LakraFonts.poster,
-          letterSpacing: 1,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 1.2,
         ),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(foregroundColor: ink),
+      style: TextButton.styleFrom(
+        foregroundColor: fg,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+      ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: ink,
-        side: const BorderSide(color: ink, width: 1.6),
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(2)),
-        ),
+        foregroundColor: fg,
+        side: BorderSide(color: accent.withValues(alpha: 0.6)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
       ),
     ),
     iconButtonTheme: IconButtonThemeData(
-      style: IconButton.styleFrom(foregroundColor: ink),
+      style: IconButton.styleFrom(foregroundColor: fg),
     ),
-    inputDecorationTheme: const InputDecorationTheme(
+    inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: LakraColors.white,
+      fillColor: LakraColors.surfaceLift,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.zero,
-        borderSide: BorderSide(color: ink, width: 1.6),
+        borderRadius: BorderRadius.circular(8),
+        borderSide: line,
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.zero,
-        borderSide: BorderSide(color: ink, width: 1.6),
+        borderRadius: BorderRadius.circular(8),
+        borderSide: line,
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.zero,
-        borderSide: BorderSide(color: LakraColors.red, width: 2.2),
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: accent, width: 2),
       ),
     ),
     chipTheme: ChipThemeData(
-      backgroundColor: LakraColors.white,
-      selectedColor: LakraColors.yellow,
-      side: const BorderSide(color: ink, width: 1.4),
-      labelStyle: const TextStyle(color: ink, fontWeight: FontWeight.w700),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(2)),
-      ),
+      backgroundColor: LakraColors.surfaceLift,
+      selectedColor: accent,
+      side: line,
+      labelStyle: TextStyle(color: fg, fontWeight: FontWeight.w700),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
     ),
-    snackBarTheme: const SnackBarThemeData(
-      backgroundColor: ink,
-      contentTextStyle: TextStyle(color: LakraColors.white),
+    snackBarTheme: SnackBarThemeData(
+      backgroundColor: LakraColors.surfaceLift,
+      contentTextStyle: TextStyle(color: fg),
       behavior: SnackBarBehavior.floating,
     ),
     tooltipTheme: TooltipThemeData(
       decoration: BoxDecoration(
-        color: ink,
-        borderRadius: BorderRadius.circular(2),
+        color: LakraColors.surfaceLift,
+        border: Border.fromBorderSide(line),
       ),
-      textStyle: const TextStyle(
+      textStyle: TextStyle(
         fontFamily: LakraFonts.label,
-        color: LakraColors.white,
+        fontWeight: FontWeight.w600,
+        color: fg,
         fontSize: LakraText.caption,
       ),
     ),
-    listTileTheme: const ListTileThemeData(
-      selectedColor: LakraColors.red,
-      iconColor: ink,
-    ),
+    listTileTheme: ListTileThemeData(selectedColor: accent, iconColor: fg),
     switchTheme: SwitchThemeData(
-      trackOutlineColor: const WidgetStatePropertyAll(ink),
+      trackOutlineColor: WidgetStatePropertyAll(fg.withValues(alpha: 0.4)),
     ),
   );
 }

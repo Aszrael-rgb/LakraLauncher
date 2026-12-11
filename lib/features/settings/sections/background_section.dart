@@ -93,10 +93,7 @@ class _BackgroundSectionState extends ConsumerState<BackgroundSection> {
               ),
               const SizedBox(width: 10),
             ] else ...[
-              const Icon(
-                Icons.wallpaper_rounded,
-                color: SettingsStyle.secondaryText,
-              ),
+              Icon(Icons.wallpaper_rounded, color: SettingsStyle.secondaryText),
               const SizedBox(width: 10),
             ],
             Expanded(
@@ -106,7 +103,7 @@ class _BackgroundSectionState extends ConsumerState<BackgroundSection> {
                     : 'Fondo personalizado',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: SettingsStyle.text, fontSize: 12),
+                style: TextStyle(color: SettingsStyle.text, fontSize: 12),
               ),
             ),
             IconButton(

@@ -13,7 +13,7 @@ Future<void> setUpWindow() async {
   await windowManager.ensureInitialized();
   await hotKeyManager.unregisterAll();
 
-  const options = WindowOptions(
+  final options = WindowOptions(
     size: AppConfig.windowSize,
     minimumSize: AppConfig.minimumWindowSize,
     center: true,

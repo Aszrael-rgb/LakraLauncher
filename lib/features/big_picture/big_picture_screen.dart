@@ -15,9 +15,9 @@ import 'package:lakra_launcher/features/library/providers/library_providers.dart
 import 'package:lakra_launcher/features/settings/models/launcher_settings.dart';
 import 'package:lakra_launcher/features/settings/providers/launcher_settings_provider.dart';
 import 'package:lakra_launcher/shared/input/gamepad_input.dart';
-import 'package:lakra_launcher/shared/painters/wall_painter.dart';
 import 'package:lakra_launcher/shared/widgets/gamepad_keyboard.dart';
 import 'package:lakra_launcher/theme/motion.dart';
+import 'package:lakra_launcher/theme/components/big_picture_style.dart';
 
 /// Modo Big Picture: una galería de carteles a pantalla completa pensada para
 /// mando o TV. El juego enfocado se endereza y crece; el resto se inclina.
@@ -207,7 +207,7 @@ class _BigPictureScreenState extends ConsumerState<BigPictureScreen> {
           return Stack(
             fit: StackFit.expand,
             children: [
-              const RepaintBoundary(child: CustomPaint(painter: WallPainter())),
+              ColoredBox(color: BigPictureStyle.bottomBar),
               GhostCover(game: current),
               Column(
                 children: [

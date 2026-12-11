@@ -4,8 +4,10 @@ import 'package:lakra_launcher/theme/palette.dart';
 
 /// Barra inferior de la biblioteca.
 abstract final class FooterStyle {
-  static const background = LakraColors.ink;
-  static const shadow = Color(0xB3000000);
-  static const text = LakraColors.white;
-  static const error = Color(0xFFFF8A80);
+  static Color get background => LakraColors.bg;
+  static Color get shadow => LakraColors.bgDeep.withValues(alpha: 0.7);
+  static Color get line => LakraColors.line;
+  static Color get text => LakraColors.fgDim;
+  static Color get ticker => LakraColors.fg.withValues(alpha: 0.25);
+  static Color get error => LakraColors.fg;
 }

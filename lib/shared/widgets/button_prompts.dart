@@ -29,7 +29,7 @@ class ButtonPrompt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = _colorFor(glyph);
-    final size = large ? 30.0 : 24.0;
+    final size = large ? 30.0 : 22.0;
     final isFace = glyph.length == 1;
     final glyphColor = color.computeLuminance() > 0.5
         ? ButtonPromptStyle.glyphOnLight
@@ -44,28 +44,20 @@ class ButtonPrompt extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             shape: isFace ? BoxShape.circle : BoxShape.rectangle,
-            borderRadius: isFace ? null : BorderRadius.circular(size / 2),
+            borderRadius: isFace ? null : BorderRadius.circular(2),
             color: color,
-            border: Border.all(
-              color: onDark
-                  ? ButtonPromptStyle.onDarkSurface
-                  : ButtonPromptStyle.onLightSurface,
-              width: 2,
-            ),
-            boxShadow: const [
-              BoxShadow(
-                color: ButtonPromptStyle.shadow,
-                offset: Offset(1.5, 2),
-              ),
-            ],
+            border: isFace || color != ButtonPromptStyle.otherButton
+                ? null
+                : Border.all(color: ButtonPromptStyle.outline),
           ),
           child: Text(
             glyph,
             style: TextStyle(
               fontFamily: LakraFonts.poster,
+              fontWeight: FontWeight.w900,
               color: glyphColor,
-              fontSize: large ? 15 : 13,
-              letterSpacing: 0.5,
+              fontSize: large ? 15 : 12,
+              letterSpacing: 0.6,
             ),
           ),
         ),
@@ -78,7 +70,8 @@ class ButtonPrompt extends StatelessWidget {
                 ? ButtonPromptStyle.onDarkSurface
                 : ButtonPromptStyle.onLightSurface,
             fontSize: large ? 15 : LakraText.caption,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.4,
           ),
         ),
       ],
@@ -101,7 +94,7 @@ class ButtonPromptBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Wrap(
-    spacing: large ? 26 : 16,
+    spacing: large ? 26 : 20,
     runSpacing: 6,
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [

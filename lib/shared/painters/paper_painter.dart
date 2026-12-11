@@ -5,15 +5,15 @@ import 'package:lakra_launcher/theme/components/paper_style.dart';
 
 /// Hoja de papel con fibras, manchas, dobleces y viñeta.
 class PaperPainter extends CustomPainter {
-  const PaperPainter({this.seed = 'paper', this.color = PaperStyle.sheet});
+  const PaperPainter({this.seed = 'paper', this.color});
 
   final String seed;
-  final Color color;
+  final Color? color;
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    canvas.drawRect(rect, Paint()..color = color);
+    canvas.drawRect(rect, Paint()..color = color ?? PaperStyle.sheet);
     final rnd = Jitter(seed);
     for (var i = 0; i < 6; i++) {
       final center = Offset(

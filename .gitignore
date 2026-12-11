@@ -55,3 +55,4 @@ desktop.ini
 
 # Scrapers de sitios de descargas: no se publican en el repositorio
 /backend/app/scrapers/
+

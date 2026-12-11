@@ -4,7 +4,8 @@ import 'package:lakra_launcher/theme/components/big_picture_style.dart';
 import 'package:lakra_launcher/theme/motion.dart';
 import 'package:lakra_launcher/theme/typography.dart';
 
-/// Pestaña inclinada (Biblioteca o Favoritos) de la barra superior.
+/// Pestaña (Biblioteca o Favoritos) de la barra superior: la activa va en
+/// hueso con una línea roja debajo; la otra, apagada.
 class BigPicturePill extends StatelessWidget {
   const BigPicturePill({
     super.key,
@@ -18,35 +19,25 @@ class BigPicturePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AnimatedContainer(
     duration: Motion.medium,
-    curve: Curves.easeOutBack,
-    transformAlignment: Alignment.center,
-    transform: Matrix4.rotationZ(selected ? -0.04 : 0),
-    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+    curve: Curves.easeOutCubic,
+    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
     decoration: BoxDecoration(
-      color: selected ? BigPictureStyle.pillSelected : Colors.transparent,
-      border: Border.all(
-        color: selected
-            ? BigPictureStyle.pillSelectedInk
-            : BigPictureStyle.pillIdle,
-        width: 2,
+      border: Border(
+        bottom: BorderSide(
+          color: selected ? BigPictureStyle.pillLine : Colors.transparent,
+          width: 3,
+        ),
       ),
-      boxShadow: selected
-          ? const [
-              BoxShadow(
-                color: BigPictureStyle.pillSelectedInk,
-                offset: Offset(3, 3),
-              ),
-            ]
-          : null,
     ),
     child: Text(
-      label,
+      label.toUpperCase(),
       style: TextStyle(
         fontFamily: LakraFonts.poster,
-        fontSize: 17,
-        letterSpacing: 1,
+        fontWeight: FontWeight.w900,
+        fontSize: 20,
+        letterSpacing: 2,
         color: selected
-            ? BigPictureStyle.pillSelectedInk
+            ? BigPictureStyle.pillSelected
             : BigPictureStyle.pillIdle,
       ),
     ),

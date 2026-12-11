@@ -10,7 +10,7 @@ import 'package:lakra_launcher/features/settings/models/launcher_settings.dart';
 import 'package:lakra_launcher/features/settings/providers/launcher_settings_provider.dart';
 import 'package:lakra_launcher/features/store/corner_store_screen.dart';
 import 'package:lakra_launcher/features/store/data/catalog_source.dart';
-import 'package:lakra_launcher/shared/animations/drawn_marker.dart';
+import 'package:lakra_launcher/shared/animations/spray_corners.dart';
 
 class _Settings extends LauncherSettingsNotifier {
   @override
@@ -82,14 +82,15 @@ void main() {
           ),
         ),
       );
-      expect(find.byType(DrawnMarker), findsNothing);
+      expect(
+        tester.widget<SprayCorners>(find.byType(SprayCorners)).active,
+        isFalse,
+      );
 
       await _hover(tester, find.byType(PosterCard));
-      expect(find.byType(DrawnMarker), findsOneWidget);
-      expect(
-        tester.widget<DrawnMarker>(find.byType(DrawnMarker)).color,
-        Colors.teal,
-      );
+      final corners = tester.widget<SprayCorners>(find.byType(SprayCorners));
+      expect(corners.active, isTrue);
+      expect(corners.color, Colors.teal);
     },
   );
 
@@ -112,10 +113,24 @@ void main() {
           ),
         ),
       );
-      expect(find.byType(DrawnMarker), findsNothing);
+      Color? barColor() {
+        final row = tester
+            .widgetList<AnimatedContainer>(
+              find.descendant(
+                of: find.byType(TicketRow),
+                matching: find.byType(AnimatedContainer),
+              ),
+            )
+            .firstWhere((container) => container.decoration != null);
+        return ((row.decoration! as BoxDecoration).border! as Border)
+            .left
+            .color;
+      }
+
+      expect(barColor(), isNot(Colors.teal));
 
       await _hover(tester, find.byType(TicketRow));
-      expect(find.byType(DrawnMarker), findsOneWidget);
+      expect(barColor(), Colors.teal);
     },
   );
 
@@ -144,10 +159,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Juego A'), findsOneWidget);
       // El primer cartel viene seleccionado por el teclado: ya tiene su borde.
-      final before = find.byType(DrawnMarker).evaluate().length;
+      int active() => tester
+          .widgetList<SprayCorners>(find.byType(SprayCorners))
+          .where((corners) => corners.active)
+          .length;
+      final before = active();
 
       await _hover(tester, find.text('Juego B'));
-      expect(find.byType(DrawnMarker).evaluate().length, greaterThan(before));
+      expect(active(), greaterThan(before));
     },
   );
 }

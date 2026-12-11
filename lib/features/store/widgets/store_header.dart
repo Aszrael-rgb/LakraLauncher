@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 
 import 'package:lakra_launcher/features/store/catalog_choice.dart';
-import 'package:lakra_launcher/shared/widgets/marker_text.dart';
-import 'package:lakra_launcher/shared/widgets/stencil_text.dart';
-import 'package:lakra_launcher/shared/widgets/sticker_button.dart';
+import 'package:lakra_launcher/shared/widgets/grit_button.dart';
 import 'package:lakra_launcher/theme/components/store_style.dart';
+import 'package:lakra_launcher/theme/typography.dart';
 
-/// Rótulo de la tienda, botones de catálogo y búsqueda.
+/// Título de la tienda, botones de catálogo y búsqueda.
 class StoreHeader extends StatelessWidget {
   const StoreHeader({
     super.key,
@@ -25,59 +24,36 @@ class StoreHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(26, 12, 26, 12),
+      padding: const EdgeInsets.fromLTRB(32, 14, 32, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               if (onBack != null) ...[
-                StickerButton(
+                GritButton(
                   tooltip: 'Volver',
                   icon: Icons.arrow_back_rounded,
                   onPressed: onBack,
-                  fill: StoreStyle.backButton,
-                  angle: -0.08,
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 18),
               ],
               Flexible(
-                child: Transform.rotate(
-                  angle: -0.015,
-                  child: Container(
-                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
-                    decoration: BoxDecoration(
-                      color: StoreStyle.signBackground,
-                      border: Border.all(
-                        color: StoreStyle.signBorder,
-                        width: 3,
-                      ),
-                      boxShadow: StoreStyle.signShadows,
-                    ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: const StencilText(
-                        'La tienda de la esquina',
-                        size: 34,
-                        color: StoreStyle.signText,
-                        letterSpacing: 2,
-                      ),
-                    ),
+                child: Text(
+                  'Catálogo público · solo fichas y portadas',
+                  style: TextStyle(
+                    fontFamily: LakraFonts.serif,
+                    fontSize: 19,
+                    color: StoreStyle.tagline,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          const MarkerText(
-            'Catálogo público · solo fichas y portadas',
-            size: 17,
-            color: StoreStyle.tagline,
-          ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
           Wrap(
-            spacing: 12,
-            runSpacing: 8,
+            spacing: 10,
+            runSpacing: 10,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               for (final choice in CatalogChoice.values) _button(choice),
@@ -90,13 +66,11 @@ class StoreHeader extends StatelessWidget {
   }
 
   Widget _button(CatalogChoice choice) {
-    return StickerButton(
+    return GritButton(
       tooltip: choice.tooltip,
-      label: choice.label,
-      fill: choice == selected
-          ? StoreStyle.sourceButtonSelected
-          : StoreStyle.sourceButton,
-      angle: choice.angle,
+      label: choice.label.toUpperCase(),
+      selected: choice == selected,
+      size: 38,
       onPressed: () => onSelect(choice),
     );
   }

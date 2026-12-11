@@ -2,10 +2,9 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
-import 'package:lakra_launcher/shared/painters/wall_painter.dart';
 import 'package:lakra_launcher/theme/components/home_style.dart';
 
-/// Pared de ladrillo y, encima, la imagen de fondo elegida en Configuración.
+/// Fondo oscuro y, encima, la imagen de fondo elegida en Configuración.
 class HomeBackground extends StatelessWidget {
   const HomeBackground({
     super.key,
@@ -13,8 +12,8 @@ class HomeBackground extends StatelessWidget {
     required this.child,
   });
 
-  /// Opacidad de la imagen de fondo sobre el ladrillo.
-  static const imageOpacity = 0.4;
+  /// Opacidad de la imagen de fondo sobre el fondo.
+  static const imageOpacity = 0.28;
 
   final String? imagePath;
   final Widget child;
@@ -27,11 +26,6 @@ class HomeBackground extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            const Positioned.fill(
-              child: RepaintBoundary(
-                child: CustomPaint(painter: WallPainter()),
-              ),
-            ),
             if (imagePath case final path?)
               Positioned.fill(
                 child: Opacity(

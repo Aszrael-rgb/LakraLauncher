@@ -1,21 +1,13 @@
 import 'package:flutter/material.dart';
 
 import 'package:lakra_launcher/features/store/data/catalog_item.dart';
-import 'package:lakra_launcher/shared/animations/drawn_marker.dart';
-import 'package:lakra_launcher/shared/animations/lift_on_hover.dart';
-import 'package:lakra_launcher/shared/painters/paper_painter.dart';
-import 'package:lakra_launcher/shared/utils/jitter.dart';
-import 'package:lakra_launcher/shared/widgets/label_strip.dart';
-import 'package:lakra_launcher/shared/widgets/marker_text.dart';
-import 'package:lakra_launcher/shared/widgets/tape.dart';
-import 'package:lakra_launcher/theme/accent_colors.dart';
+import 'package:lakra_launcher/shared/animations/spray_corners.dart';
 import 'package:lakra_launcher/theme/components/store_style.dart';
-import 'package:lakra_launcher/theme/motion.dart';
-import 'package:lakra_launcher/theme/shadows.dart';
 import 'package:lakra_launcher/theme/typography.dart';
 
-/// Ficha de un juego del catálogo, colgada con cinta.
-class CatalogCard extends StatelessWidget {
+/// Ficha de un juego del catálogo: portada a color y nombre debajo. Al
+/// enfocarla sube, la imagen se acerca y aparecen las esquinas de spray.
+class CatalogCard extends StatefulWidget {
   const CatalogCard({
     super.key,
     required this.item,
@@ -30,106 +22,105 @@ class CatalogCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  State<CatalogCard> createState() => _CatalogCardState();
+}
+
+class _CatalogCardState extends State<CatalogCard> {
+  bool _hovered = false;
+
+  @override
   Widget build(BuildContext context) {
-    final tilt = Jitter('store:${item.id}').range(-0.03, 0.03);
-    return LiftOnHover(
-      lift: 8,
-      builder: (context, hovered, _) {
-        final lit = hovered || selected;
-        return GestureDetector(
-          onTap: onTap,
-          behavior: HitTestBehavior.opaque,
-          child: AnimatedContainer(
-            duration: Motion.medium,
-            curve: Curves.easeOutBack,
-            transformAlignment: Alignment.center,
-            transform: Matrix4.rotationZ(lit ? 0 : tilt),
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      boxShadow: lit ? liftedShadow : paperShadow,
-                    ),
-                    child: ClipRect(
-                      child: CustomPaint(
-                        painter: PaperPainter(
-                          seed: 'tag:${item.id}',
-                          color: StoreStyle.cardPaper,
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(8),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    border: Border.all(
-                                      color: StoreStyle.cardBorder,
-                                      width: 1.4,
-                                    ),
-                                    color: StoreStyle.cardImageBackground,
-                                  ),
-                                  child: SizedBox.expand(
-                                    child: item.coverUrl == null
-                                        ? const Icon(
-                                            Icons.sports_esports_outlined,
-                                            size: 36,
-                                          )
-                                        : Image.network(
-                                            item.coverUrl.toString(),
-                                            fit: BoxFit.cover,
-                                            cacheWidth: 460,
-                                            errorBuilder: (_, _, _) =>
-                                                const Icon(
-                                                  Icons.broken_image_outlined,
-                                                ),
-                                          ),
+    final item = widget.item;
+    final lit = _hovered || widget.selected;
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        onTap: widget.onTap,
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 320),
+          curve: Curves.easeOutExpo,
+          transform: Matrix4.translationValues(0, lit ? -6 : 0, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  fit: StackFit.expand,
+                  children: [
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: StoreStyle.cardImageBackground,
+                      ),
+                      child: ClipRect(
+                        child: AnimatedScale(
+                          scale: lit ? 1.07 : 1,
+                          duration: const Duration(milliseconds: 520),
+                          curve: Curves.easeOutExpo,
+                          child: item.coverUrl == null
+                              ? Icon(
+                                  Icons.sports_esports_outlined,
+                                  size: 36,
+                                  color: StoreStyle.searchHint,
+                                )
+                              : Image.network(
+                                  item.coverUrl.toString(),
+                                  fit: BoxFit.cover,
+                                  cacheWidth: 460,
+                                  errorBuilder: (_, _, _) => Icon(
+                                    Icons.broken_image_outlined,
+                                    color: StoreStyle.searchHint,
                                   ),
                                 ),
-                              ),
-                              const SizedBox(height: 6),
-                              MarkerText(item.title, size: 16, maxLines: 1),
-                              if (item.subtitle != null) ...[
-                                const SizedBox(height: 3),
-                                LabelStrip(
-                                  item.subtitle!.toUpperCase(),
-                                  color: StoreStyle.cardTag,
-                                  size: LakraText.micro,
-                                ),
-                              ],
-                            ],
-                          ),
                         ),
                       ),
                     ),
-                  ),
-                ),
-                Positioned(
-                  top: -10,
-                  left: 22,
-                  child: IgnorePointer(child: Tape(angle: tilt * 4)),
-                ),
-                if (lit)
-                  Positioned.fill(
-                    left: -9,
-                    top: -9,
-                    right: -9,
-                    bottom: -9,
-                    child: IgnorePointer(
-                      child: DrawnMarker(
-                        color: markerColorFor(accent),
-                        seed: 'store-sel:${item.id}',
+                    Positioned.fill(
+                      left: -7,
+                      top: -7,
+                      right: -7,
+                      bottom: -7,
+                      child: IgnorePointer(
+                        child: SprayCorners(active: lit, color: widget.accent),
                       ),
                     ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                item.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: LakraFonts.marker,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                  color: StoreStyle.cardTitle,
+                ),
+              ),
+              if (item.subtitle != null) ...[
+                const SizedBox(height: 2),
+                Text(
+                  item.subtitle!.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: LakraFonts.label,
+                    fontWeight: FontWeight.w600,
+                    fontSize: LakraText.micro,
+                    letterSpacing: 0.8,
+                    color: StoreStyle.cardTag,
                   ),
+                ),
               ],
-            ),
+            ],
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }

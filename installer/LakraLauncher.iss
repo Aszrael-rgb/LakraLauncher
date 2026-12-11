@@ -1,16 +1,16 @@
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "1.4.0"
 #endif
 
 [Setup]
 AppId={{A57D8EE6-B9A8-42F5-9A19-A62128B35C7B}
-AppName=LakraLauncher
+AppName=Lakra Launcher
 AppVersion={#AppVersion}
-AppVerName=LakraLauncher {#AppVersion}
+AppVerName=Lakra Launcher {#AppVersion}
 AppPublisher=Aszrael-rgb
 DefaultDirName={localappdata}\Programs\LakraLauncher
-DefaultGroupName=LakraLauncher
-UninstallDisplayName=LakraLauncher
+DefaultGroupName=Lakra Launcher
+UninstallDisplayName=Lakra Launcher
 UninstallDisplayIcon={app}\lakra_launcher.exe
 SetupIconFile=..\windows\runner\resources\app_icon.ico
 OutputDir=..\dist
@@ -24,21 +24,23 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 VersionInfoVersion={#AppVersion}.0
-VersionInfoProductName=LakraLauncher
+VersionInfoProductName=Lakra Launcher
 VersionInfoProductVersion={#AppVersion}
 
 [Tasks]
 Name: "desktopicon"; Description: "Crear un acceso directo en el escritorio"; GroupDescription: "Accesos directos:"; Flags: unchecked
 
 [Files]
-Source: "..\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\build\portable\stage\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{autoprograms}\LakraLauncher"; Filename: "{app}\lakra_launcher.exe"
 Name: "{autodesktop}\LakraLauncher"; Filename: "{app}\lakra_launcher.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\lakra_launcher.exe"; Description: "Iniciar LakraLauncher"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\lakra_launcher.exe"; Description: "Iniciar Lakra Launcher"; Flags: postinstall nowait skipifsilent
+; Al actualizarse desde el propio launcher (instalación silenciosa) se vuelve a abrir solo.
+Filename: "{app}\lakra_launcher.exe"; Flags: nowait skipifnotsilent
 
 [UninstallRun]
 ; Tarea de inicio con Windows que registra la aplicación.

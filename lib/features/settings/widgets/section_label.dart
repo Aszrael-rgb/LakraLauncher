@@ -12,7 +12,7 @@ class SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       label,
-      style: const TextStyle(
+      style: TextStyle(
         color: SettingsStyle.sectionLabel,
         fontSize: 9,
         fontWeight: FontWeight.w700,

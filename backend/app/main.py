@@ -7,19 +7,22 @@ import uvicorn
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from pydantic import AnyHttpUrl, BaseModel, ConfigDict, Field, field_validator
 
-from app.database import get_catalog, init_db, is_catalog_stale, replace_catalog
+from app.database import (
+    catalog_age_seconds,
+    get_catalog,
+    init_db,
+    is_catalog_stale,
+    replace_catalog,
+)
 from app.scrapers import SCRAPERS
+
+CATALOG_MAX_AGE_SECONDS = 6 * 60 * 60
 
 LIVE_SEARCH_SOURCE_IDS = {
     "9f3e1d88-0af4-4a5f-a51c-0a6cd52f0f11",  # GOG
     "c1e726dc-a1c9-4f83-b81e-3d1f04f8d131",  # SteamRip
     "45b31b49-11dd-4b7d-b3b7-659d295e5aa8",  # SteamUnlocked
     "6b0f5c2e-3d47-4e8a-9c1f-7a2d8e4b9f63",  # PiviGames
-}
-# Sources whose covers come from scraping and may be missing on first pass.
-SCRAPED_COVER_SOURCE_IDS = {
-    "c1e726dc-a1c9-4f83-b81e-3d1f04f8d131",  # SteamRip
-    "45b31b49-11dd-4b7d-b3b7-659d295e5aa8",  # SteamUnlocked
 }
 
 
@@ -145,14 +148,14 @@ def read_catalog(
         }
 
     games = get_catalog(source_key, query, limit)
-    needs_cover_refresh = (
-        source_key in SCRAPED_COVER_SOURCE_IDS
-        and bool(games)
-        and any(not game.get("coverUrl") for game in games)
+    # Re-scraping on every request made each store search take seconds, even
+    # when the cache was fresh; only refresh an empty or stale catalog, or one
+    # written by older scrapers (see CATALOG_CACHE_VERSION).
+    age = catalog_age_seconds(source_key)
+    is_stale = (
+        age is None or age > CATALOG_MAX_AGE_SECONDS or is_catalog_stale(source_key)
     )
-    if source is not None and (
-        not games or needs_cover_refresh or is_catalog_stale(source_key)
-    ):
+    if source is not None and (not games or is_stale):
         source_name, scraper = source
         try:
             scraped = scraper("")

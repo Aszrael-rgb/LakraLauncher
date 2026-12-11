@@ -4,13 +4,13 @@
 
 # Lakra Launcher
 
-**Un launcher de juegos para Windows con alma de muro de calle.**
-Tu biblioteca de Steam, Epic, EA, GOG, Battle.net, Rockstar y juegos propios en un solo sitio, con modo Big Picture para mando.
+**Un launcher. Tus juegos.**
+Tu biblioteca de Steam, Epic, EA, GOG, Battle.net, Rockstar y juegos propios en un solo sitio, con implementación para mando.
 
 ![Flutter](https://img.shields.io/badge/Flutter-3.41-02569B?logo=flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Dart-%E2%89%A53.11-0175C2?logo=dart&logoColor=white)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white)
-![Estado](https://img.shields.io/badge/estado-proyecto%20escolar-F28C28)
+![Estado](https://img.shields.io/badge/estado-en%20desarollo-F28C28)
 ![Datos](https://img.shields.io/badge/datos-100%25%20locales-3FA34D)
 
 </div>
@@ -45,21 +45,7 @@ Tu biblioteca de Steam, Epic, EA, GOG, Battle.net, Rockstar y juegos propios en 
 
 ## Qué es
 
-Lakra Launcher reúne los juegos instalados en tu PC y los muestra como **carteles pegados en una pared de ladrillo**, con un panel tipo persiana de garaje para el juego enfocado. Vive en segundo plano como un popup: sin botón en la barra de tareas, se abre con `Alt + Espacio` y se oculta al hacer clic fuera. Si conectas un mando, un gesto lo convierte en una pantalla de salón (**Big Picture**).
-
-Es un proyecto escolar de Desarrollo de Aplicaciones y Ciberseguridad, hecho con **Flutter** y un runner nativo en C++ para el mando y las ventanas de Windows.
-
-## Cómo se ve
-
-Estos esquemas muestran cómo se organiza la interfaz.
-
-### Pantalla principal
-
-<img src="docs/images/layout.svg" alt="Distribución de la pantalla principal: cabecera, muro de carteles, persiana y pie con los botones del mando" width="100%">
-
-### Modo Big Picture
-
-<img src="docs/images/bigpicture.svg" alt="Modo Big Picture: carrusel de carteles con el juego enfocado en el centro" width="100%">
+Lakra Launcher reúne los juegos instalados en tu PC y los muestra como **portadas a color sobre fondo casi negro**, con un panel para el juego enfocado y **una mascota que asoma por la esquina de la ventana**: el mono con Verde Nuclear, y otra distinta con cada color. Vive en segundo plano como un popup: sin botón en la barra de tareas, se abre con `Alt + Espacio` y se oculta al hacer clic fuera. Si conectas un mando, un gesto lo convierte en una pantalla de salón (**Big Picture**).
 
 ### Capturas reales
 
@@ -71,16 +57,17 @@ Estos esquemas muestran cómo se organiza la interfaz.
 
 | | |
 | --- | --- |
-| 🧱 **Muro de carteles** | Cada juego es un cartel de papel con cinta y su propia inclinación. Los que no tienes enfocados se ven en gris; al pasar el cursor se enderezan y se colorean. |
-| 🚪 **Persiana destacada** | El juego enfocado aparece en grande con su título en stencil, la plataforma, la descripción y los botones **JUGAR**, favorito y **FICHA**. |
+| 🧱 **Cuadrícula de portadas** | Cada juego es una portada a color con su nombre debajo. Las que no están enfocadas se apagan un poco; la enfocada sube y la imagen se acerca suavemente. |
+| 🔦 **Panel de foco** | El juego enfocado ocupa todo el panel derecho con su título, géneros, tiempo jugado, descripción y los botones **JUGAR**, favorito y **FICHA**. |
 | 📺 **Big Picture** | Galería a pantalla completa pensada para mando o TV. Se activa con **Start + Back** durante 1 segundo o desde el botón de la cabecera. |
 | 🎮 **Navegación con mando** | Moverse, abrir, buscar con teclado en pantalla y cambiar de pestaña sin tocar el ratón. |
 | 🔎 **Búsqueda difusa** | Escribe `strdew` y encuentra *Stardew Valley*. Filtra también por género. |
 | ⭐ **Favoritos y géneros** | Marca favoritos y filtra la biblioteca por etiquetas. |
 | 🖼️ **Portadas siempre completas** | La portada se centra en el marco; si no tiene proporción de póster se muestra entera sobre una copia desenfocada en lugar de recortarse. |
 | 🛒 **La tienda de la esquina** | Catálogos de Steam, GOG, SteamRip, SteamUnlocked y PiviGames. Solo fichas y portadas. |
-| 🧱 **Pared con relieve** | Ladrillos con luz y sombra propias, juntas hundidas, grietas, desconchones, humedad y restos de carteles, iluminados por un foco. |
-| ✨ **Animaciones** | La luz parpadea al encenderse, los carteles se “pegan” con rebote y se inclinan en 3D hacia el cursor, el marcador se dibuja al seleccionar, la persiana sube con sus piezas escalonadas y las pestañas y el modo Big Picture entran con transición. Hay opción de **reducir animaciones**. |
+| 🐒 **Mascotas y colores** | Siete colores, cada uno con su mascota: Verde Nuclear (el mono), 8M, Rojo Puton, Pastas Sonrientes, Peppa, Doritos Blue y Polvito Magico. El color marca botones, bordes y selección. |
+| 🎬 **Intro del mono** | Al abrir Lakra se ve la intro del mono. Se salta con `Esc`. |
+| ✨ **Animaciones** | La luz parpadea al encenderse, las portadas suben escalonadas, la imagen enfocada se acerca con paralaje, el subrayado se pinta, los textos del panel suben desde una máscara, una cinta de texto recorre el pie y las pestañas y el modo Big Picture entran con transición. Hay opción de **reducir animaciones**. |
 | 🪟 **Popup en segundo plano** | Sin botones de ventana ni icono en la barra de tareas. Arranca oculto con Windows y vive en el icono junto al reloj. |
 
 ## Controles
@@ -121,7 +108,7 @@ Las portadas y los nombres oficiales se buscan automáticamente en la tienda pú
 
 ## La tienda de la esquina
 
-Un catálogo de **solo metadatos**: título, portada y un enlace a la ficha oficial. No contiene ni enlaza descargas.
+Un catálogo de **solo metadatos**: título, portada y un enlace a la ficha del juego en la tienda de preferencia que hayas elegido.
 
 - **Steam**: más vendidos, ofertas, novedades y búsqueda.
 - **GOG**, **SteamRip**, **SteamUnlocked** y **PiviGames**: catálogos servidos por el backend local (`backend/`), con búsqueda y portadas.
@@ -135,10 +122,6 @@ Un catálogo de **solo metadatos**: título, portada y un enlace a la ficha ofic
 3. LakraLauncher comprueba las releases estables al iniciar y ofrece descargar e instalar las nuevas versiones. También verifica el SHA-256 del instalador antes de ejecutarlo.
 
 Las releases se generan automáticamente al publicar una etiqueta de versión `vX.Y.Z` en GitHub. Por ejemplo, `v1.0.1` compila y publica el instalador para Windows x64.
-
-### Fuentes
-
-Los títulos usan fuentes que ya trae Windows (**Impact**, **Ink Free** y **Courier New**). No se incluyen en el programa; si faltan, Windows usa otra parecida y el aspecto cambia un poco.
 
 ## Desarrollo
 
@@ -178,7 +161,7 @@ lib/
 ├── app/                 Ventana, bandeja, atajos globales y MaterialApp
 ├── config/              Nombre, tamaño de ventana y atajos
 ├── theme/               Todos los colores, fuentes, sombras y duraciones
-├── shared/              Papel, pegatinas, animaciones y mando
+├── shared/              Botones, etiquetas, animaciones y mando
 └── features/            home · library · game_detail · big_picture · store · settings · updates
 windows/runner/          Runner C++: sondeo XInput y ventana
 backend/                 Servicio local de catálogos (FastAPI + SQLite) y su empaquetado
@@ -217,21 +200,20 @@ docs/                    Guía de cambios, banner y diagramas
 
 ## Aviso legal y uso responsable
 
-- **Lakra Launcher no distribuye, enlaza ni facilita descargas de juegos.** Solo lanza los que ya tienes instalados y muestra información pública.
-- Úsalo únicamente con software que tengas **derecho a usar**. Respeta las licencias y los términos de cada plataforma.
+- **Lakra Launcher no se responsabiliza del uso malintencionado o fraudulento de este programa** Solo lanza los juegos que ya tienes instalados y muestra información pública.
+- Este programa no incita la pírateria de juegos, respeta las licencias y los términos de cada plataforma.
 - Steam, Epic Games, EA, GOG, Battle.net, Rockstar Games y los demás nombres son **marcas de sus propietarios**. Este proyecto **no está afiliado ni respaldado** por ninguno.
 - Las portadas se cargan desde fuentes públicas o desde tus propias imágenes; pertenecen a sus autores.
 
 ## Créditos
 
 - [Flutter](https://flutter.dev) · [Riverpod](https://riverpod.dev) · [window_manager](https://pub.dev/packages/window_manager) · [hotkey_manager](https://pub.dev/packages/hotkey_manager) · [tray_manager](https://pub.dev/packages/tray_manager)
-- Inspiración de interfaz: los menús de calle de *Def Jam: Fight for NY* y el modo Big Picture de Steam.
-- Fuente UnifrakturCook (SIL Open Font License) en la web, con su licencia en `website/assets/`.
+- Fuente UnifrakturCook (SIL Open Font License) en el nombre del launcher y en la web, con su licencia en `assets/fonts/` y `website/assets/`.
 
 **Licencia:** propietaria, solo visualización. Consulta el archivo [LICENSE](LICENSE) para los términos completos y el aviso legal de la web.
 
 <div align="center">
 
-Hecho con ladrillo, cinta y mucho café ☕
+Hecho con ladrillo, paciencia y mucho café ☕
 
 </div>

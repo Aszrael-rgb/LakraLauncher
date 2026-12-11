@@ -6,6 +6,7 @@
 
 #include <memory>
 
+#include "mascot_overlay.h"
 #include "win32_window.h"
 
 // Mensaje con el que una segunda instancia pide a la primera que se muestre.
@@ -34,6 +35,9 @@ class FlutterWindow : public Win32Window {
 
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
+
+  // La mascota del color elegido, en su propia ventana junto al launcher.
+  std::unique_ptr<MascotOverlay> mascot_overlay_;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_

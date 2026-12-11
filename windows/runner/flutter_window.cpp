@@ -48,6 +48,52 @@ bool FlutterWindow::OnCreate() {
   RegisterPlugins(flutter_controller_->engine());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
+  // La mascota asoma por la esquina superior derecha del launcher. Dart elige
+  // cuál (setMascot) y la oculta durante la intro o en Big Picture.
+  mascot_overlay_ = std::make_unique<MascotOverlay>();
+  if (!mascot_overlay_->Create(GetHandle())) {
+    OutputDebugStringW(L"Lakra mascot overlay could not be initialized.\n");
+    mascot_overlay_.reset();
+  }
+  flutter::MethodChannel<flutter::EncodableValue> mascot_channel(
+      flutter_controller_->engine()->messenger(), "lakra_launcher/mascot",
+      &flutter::StandardMethodCodec::GetInstance());
+  mascot_channel.SetMethodCallHandler([this](const auto& call, auto result) {
+    if (mascot_overlay_ == nullptr) {
+      result->Error("mascot_unavailable", "Mascot overlay is unavailable.");
+      return;
+    }
+    if (call.method_name() == "setMascotVisible") {
+      const auto* visible = call.arguments() == nullptr
+                                ? nullptr
+                                : std::get_if<bool>(call.arguments());
+      if (visible == nullptr) {
+        result->Error("mascot_visibility_failed", "Invalid arguments.");
+        return;
+      }
+      mascot_overlay_->SetVisible(*visible);
+      result->Success();
+      return;
+    }
+    if (call.method_name() == "setMascot") {
+      const auto* folder = call.arguments() == nullptr
+                               ? nullptr
+                               : std::get_if<std::string>(call.arguments());
+      if (folder == nullptr) {
+        result->Error("mascot_update_failed", "Invalid arguments.");
+        return;
+      }
+      const std::wstring wide_folder(folder->begin(), folder->end());
+      if (!mascot_overlay_->SetMascot(wide_folder)) {
+        result->Error("mascot_update_failed", "Could not load the mascot.");
+        return;
+      }
+      result->Success();
+      return;
+    }
+    result->NotImplemented();
+  });
+
   // Popup sin barra de título ni botones de minimizar o maximizar. Como
   // ventana de herramienta no aparece en la barra de tareas ni en Alt+Tab.
   {
@@ -77,6 +123,7 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  mascot_overlay_.reset();
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -140,6 +187,11 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
         hwnd, message, wparam, lparam);
   }
 
+  if (mascot_overlay_ &&
+      (message == WM_WINDOWPOSCHANGED || message == WM_SHOWWINDOW ||
+       message == WM_SIZE || message == WM_DPICHANGED)) {
+    mascot_overlay_->SyncToOwner();
+  }
 
   if (result) {
     return *result;

@@ -8,7 +8,7 @@ class MarkerText extends StatelessWidget {
     this.text, {
     super.key,
     this.size = 16,
-    this.color = LakraText.color,
+    this.color,
     this.maxLines,
     this.align,
     this.height = 1.15,
@@ -16,7 +16,7 @@ class MarkerText extends StatelessWidget {
 
   final String text;
   final double size;
-  final Color color;
+  final Color? color;
   final int? maxLines;
   final TextAlign? align;
   final double height;
@@ -30,7 +30,7 @@ class MarkerText extends StatelessWidget {
     style: TextStyle(
       fontFamily: LakraFonts.marker,
       fontSize: size,
-      color: color,
+      color: color ?? LakraText.color,
       height: height,
       fontWeight: FontWeight.w700,
     ),

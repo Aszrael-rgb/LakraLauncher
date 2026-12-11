@@ -1,6 +1,10 @@
+import 'package:flutter/material.dart';
+
 import 'package:lakra_launcher/theme/palette.dart';
 
-/// Nota que aparece cuando no hay nada que mostrar.
+/// Aviso que aparece cuando no hay nada que mostrar.
 abstract final class EmptyStateStyle {
-  static const icon = LakraColors.red;
+  static Color get icon => LakraColors.accentInk;
+  static Color get title => LakraColors.fg;
+  static Color get detail => LakraColors.fgDim;
 }

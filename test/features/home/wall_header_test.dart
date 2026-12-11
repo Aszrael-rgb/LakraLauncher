@@ -24,6 +24,7 @@ Widget _header({int tab = 0}) => ProviderScope(
             onAdd: () {},
             onBigPicture: () {},
             onSettings: () {},
+            onDownloads: () {},
             genreLabel: 'Géneros · 3',
             onGenre: () {},
             viewMode: GameViewMode.grid,
@@ -54,7 +55,7 @@ void main() {
     });
   }
 
-  testWidgets('the large title follows the selected tab', (tester) async {
+  testWidgets('the selected tab is the only filled one', (tester) async {
     tester.view.physicalSize = const Size(1100, 700);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -63,6 +64,7 @@ void main() {
     await tester.pumpWidget(_header(tab: 1));
     await tester.pump();
 
-    expect(find.text('FAVORITOS'), findsWidgets);
+    expect(find.text('FAVORITOS'), findsOneWidget);
+    expect(find.text('BIBLIOTECA'), findsOneWidget);
   });
 }

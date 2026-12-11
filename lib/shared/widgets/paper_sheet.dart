@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'package:lakra_launcher/shared/painters/paper_painter.dart';
-import 'package:lakra_launcher/theme/shadows.dart';
 
-/// Hoja de papel que envuelve a [child].
+/// Hoja de hueso que envuelve a [child] (avisos y notas). Sin inclinación.
 class PaperSheet extends StatelessWidget {
   const PaperSheet({
     super.key,
@@ -11,7 +10,7 @@ class PaperSheet extends StatelessWidget {
     this.seed = 'sheet',
     this.padding = const EdgeInsets.all(18),
     this.angle = 0,
-    this.radius = 3,
+    this.radius = 2,
     this.shadow = true,
   });
 
@@ -24,20 +23,11 @@ class PaperSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Transform.rotate(
-      angle: angle,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(radius),
-          boxShadow: shadow ? paperShadow : null,
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(radius),
-          child: CustomPaint(
-            painter: PaperPainter(seed: seed),
-            child: Padding(padding: padding, child: child),
-          ),
-        ),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: CustomPaint(
+        painter: PaperPainter(seed: seed),
+        child: Padding(padding: padding, child: child),
       ),
     );
   }

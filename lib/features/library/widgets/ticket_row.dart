@@ -1,21 +1,15 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 
 import 'package:lakra_launcher/features/library/models/game.dart';
-import 'package:lakra_launcher/shared/animations/drawn_marker.dart';
+import 'package:lakra_launcher/features/library/widgets/cover_art.dart';
 import 'package:lakra_launcher/shared/animations/lift_on_hover.dart';
-import 'package:lakra_launcher/shared/painters/paper_painter.dart';
-import 'package:lakra_launcher/shared/utils/jitter.dart';
-import 'package:lakra_launcher/shared/widgets/marker_text.dart';
-import 'package:lakra_launcher/theme/accent_colors.dart';
 import 'package:lakra_launcher/theme/components/ticket_style.dart';
 import 'package:lakra_launcher/theme/motion.dart';
 import 'package:lakra_launcher/theme/platform_style.dart';
-import 'package:lakra_launcher/theme/shadows.dart';
 import 'package:lakra_launcher/theme/typography.dart';
 
-/// Fila de la vista de lista: un boleto de papel con el nombre a mano.
+/// Fila de la vista de lista: miniatura, nombre en serif y plataforma. La
+/// fila enfocada se ilumina y una barra de color crece a su izquierda.
 class TicketRow extends StatelessWidget {
   const TicketRow({
     super.key,
@@ -38,15 +32,14 @@ class TicketRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tilt = Jitter('row:${game.id}').range(-0.006, 0.006);
     return RepaintBoundary(
       child: Semantics(
         button: true,
         selected: selected,
         label: '${game.displayName}, ${game.platform.label}',
         child: LiftOnHover(
-          lift: 3,
-          scale: 1.015,
+          lift: 0,
+          scale: 1.0,
           builder: (context, hovered, _) {
             final lit = hovered || selected;
             return GestureDetector(
@@ -54,125 +47,89 @@ class TicketRow extends StatelessWidget {
               behavior: HitTestBehavior.opaque,
               child: AnimatedContainer(
                 duration: Motion.medium,
-                curve: Curves.easeOutBack,
-                transformAlignment: Alignment.center,
-                transform: Matrix4.rotationZ(lit ? 0 : tilt),
+                curve: Curves.easeOutCubic,
                 decoration: BoxDecoration(
-                  boxShadow: lit ? liftedShadow : paperShadow,
+                  color: lit ? TicketStyle.paperLit : TicketStyle.paper,
+                  border: Border(
+                    bottom: BorderSide(color: TicketStyle.line),
+                    left: BorderSide(
+                      color: lit ? accentColor : game.platform.color,
+                      width: lit ? 6 : 3,
+                    ),
+                  ),
                 ),
-                child: Stack(
-                  clipBehavior: Clip.none,
+                padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
+                child: Row(
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(3),
-                      child: CustomPaint(
-                        painter: PaperPainter(
-                          seed: 'ticket:${game.id}',
-                          color: lit ? TicketStyle.paperLit : TicketStyle.paper,
-                        ),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            border: Border(
-                              left: BorderSide(
-                                color: selected
-                                    ? accentColor
-                                    : game.platform.color,
-                                width: 8,
-                              ),
+                    SizedBox(width: 38, height: 54, child: _thumb()),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            game.displayName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: LakraFonts.marker,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 20,
+                              height: 1.1,
+                              color: TicketStyle.title,
                             ),
                           ),
-                          padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
-                          child: Row(
-                            children: [
-                              SizedBox(
-                                width: 36,
-                                height: 48,
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    border: Border.all(
-                                      color: TicketStyle.thumbBorder,
-                                      width: 1.2,
-                                    ),
-                                  ),
-                                  child: _thumb(),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    MarkerText(
-                                      game.displayName,
-                                      size: 18,
-                                      maxLines: 1,
-                                    ),
-                                    const SizedBox(height: 3),
-                                    Text(
-                                      game.tags.isEmpty
-                                          ? game.platform.label
-                                          : '${game.platform.label} · ${game.tags.take(3).join(', ')}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontFamily: LakraFonts.label,
-                                        fontSize: LakraText.caption,
-                                        color: TicketStyle.subtitle,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              IconButton(
-                                tooltip: game.isFavorite
-                                    ? 'Quitar de favoritos'
-                                    : 'Marcar favorito',
-                                onPressed: onToggleFavorite,
-                                icon: Icon(
-                                  game.isFavorite
-                                      ? Icons.star_rounded
-                                      : Icons.star_outline_rounded,
-                                  color: game.isFavorite
-                                      ? TicketStyle.favoriteOn
-                                      : TicketStyle.favoriteOff,
-                                ),
-                              ),
-                              IconButton(
-                                tooltip: 'Editar nombre y portada',
-                                onPressed: onEdit,
-                                icon: const Icon(Icons.edit_outlined, size: 18),
-                              ),
-                              if (onRemove case final remove?)
-                                IconButton(
-                                  tooltip: 'Quitar de la biblioteca',
-                                  onPressed: remove,
-                                  icon: const Icon(
-                                    Icons.close_rounded,
-                                    size: 18,
-                                  ),
-                                ),
-                            ],
+                          const SizedBox(height: 3),
+                          Text(
+                            game.tags.isEmpty
+                                ? game.platform.label
+                                : '${game.platform.label}   ${game.tags.take(3).join(', ')}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: LakraFonts.label,
+                              fontWeight: FontWeight.w600,
+                              fontSize: LakraText.caption,
+                              color: TicketStyle.subtitle,
+                            ),
                           ),
-                        ),
+                        ],
                       ),
                     ),
-                    if (lit)
-                      Positioned.fill(
-                        left: -6,
-                        top: -6,
-                        right: -6,
-                        bottom: -6,
-                        child: IgnorePointer(
-                          child: RepaintBoundary(
-                            child: DrawnMarker(
-                              color: markerColorFor(accentColor),
-                              seed: 'row-sel:${game.id}',
-                              width: 3.5,
-                            ),
-                          ),
+                    IconButton(
+                      tooltip: game.isFavorite
+                          ? 'Quitar de favoritos'
+                          : 'Marcar favorito',
+                      onPressed: onToggleFavorite,
+                      icon: Icon(
+                        game.isFavorite
+                            ? Icons.star_rounded
+                            : Icons.star_outline_rounded,
+                        size: 24,
+                        color: game.isFavorite
+                            ? TicketStyle.favoriteOn
+                            : TicketStyle.favoriteOff,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Editar nombre y portada',
+                      onPressed: onEdit,
+                      color: TicketStyle.subtitle,
+                      icon: const Icon(Icons.edit_outlined, size: 19),
+                    ),
+                    if (onRemove case final remove?) ...[
+                      const SizedBox(width: 16),
+                      IconButton(
+                        tooltip: 'Quitar de la biblioteca',
+                        onPressed: remove,
+                        color: TicketStyle.subtitle,
+                        icon: const Icon(
+                          Icons.delete_outline_rounded,
+                          size: 19,
                         ),
                       ),
+                    ],
                   ],
                 ),
               ),
@@ -188,22 +145,8 @@ class TicketRow extends StatelessWidget {
       color: game.platform.color.withValues(alpha: 0.7),
       child: Icon(game.platform.icon, size: 16, color: TicketStyle.thumbIcon),
     );
-    if (game.coverPath != null) {
-      return Image.file(
-        File(game.coverPath!),
-        fit: BoxFit.cover,
-        cacheWidth: 96,
-        errorBuilder: (_, _, _) => fallback,
-      );
-    }
-    if (game.automaticCoverUrl != null) {
-      return Image.network(
-        game.automaticCoverUrl!,
-        fit: BoxFit.cover,
-        cacheWidth: 96,
-        errorBuilder: (_, _, _) => fallback,
-      );
-    }
-    return fallback;
+    final provider = coverProviderFor(game, cacheWidth: 96);
+    if (provider == null) return fallback;
+    return CoverArt(image: provider, fallback: fallback);
   }
 }

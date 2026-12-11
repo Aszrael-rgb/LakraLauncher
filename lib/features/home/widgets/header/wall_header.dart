@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import 'package:lakra_launcher/features/updates/update_badge.dart';
 import 'package:lakra_launcher/app/launch_options.dart';
 
 import 'package:lakra_launcher/features/home/widgets/header/header_brand.dart';
@@ -6,16 +8,15 @@ import 'package:lakra_launcher/features/home/widgets/header/header_search.dart';
 import 'package:lakra_launcher/features/home/widgets/header/header_tab.dart';
 import 'package:lakra_launcher/features/settings/models/launcher_settings.dart';
 import 'package:lakra_launcher/shared/widgets/grit_button.dart';
-import 'package:lakra_launcher/shared/widgets/grunge_title.dart';
 import 'package:lakra_launcher/theme/components/header_style.dart';
 import 'package:lakra_launcher/theme/typography.dart';
 
 /// Etiquetas de las pestañas principales, en el orden de [WallHeader.tab].
 const lakraTabLabels = ['Biblioteca', 'Favoritos', 'La tienda de la esquina'];
 
-/// Cabecera al estilo de los menús de *Def Jam*: sin barra, directamente
-/// sobre el ladrillo. Título enorme en stencil, pestañas en letra de cartel,
-/// búsqueda como placa oscura y botones redondos con borde crema.
+/// Cabecera: sin barra, directamente sobre la pared. Las pestañas son el
+/// título (letra enorme en contorno que se rellena y se subraya con spray),
+/// y a la derecha van la búsqueda, las acciones y los filtros.
 class WallHeader extends StatelessWidget {
   const WallHeader({
     super.key,
@@ -64,146 +65,129 @@ class WallHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final title = lakraTabLabels[tab].toUpperCase();
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            HeaderStyle.scrim.withValues(alpha: 0.82),
-            HeaderStyle.scrim.withValues(alpha: 0.5),
+            HeaderStyle.scrim.withValues(alpha: 0.8),
+            HeaderStyle.scrim.withValues(alpha: 0.35),
             Colors.transparent,
           ],
-          stops: const [0, 0.7, 1],
+          stops: const [0, 0.75, 1],
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(28, 10, 28, 12),
+        padding: const EdgeInsets.fromLTRB(32, 12, 32, 14),
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final compact = constraints.maxWidth < 960;
-            return Column(
+            final compact = constraints.maxWidth < 1100;
+            final tabSize = constraints.maxWidth >= 1250
+                ? 38.0
+                : compact
+                ? 26.0
+                : 32.0;
+            final tabs = SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              child: Row(
+                children: [
+                  for (var i = 0; i < lakraTabLabels.length; i++)
+                    HeaderTab(
+                      label: lakraTabLabels[i],
+                      selected: i == tab,
+                      fontSize: tabSize,
+                      onTap: () => onTab(i),
+                    ),
+                ],
+              ),
+            );
+            final actions = Row(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(
-                  height: 86,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
+                HeaderSearch(
+                  compact: compact,
+                  controller: searchController,
+                  focusNode: searchFocus,
+                  hasQuery: hasQuery,
+                  onChanged: onSearchChanged,
+                  onSubmitted: onSearchSubmitted,
+                  onKeyboard: onKeyboard,
+                  onClear: onClearSearch,
+                ),
+                const SizedBox(width: 14),
+                GritButton(
+                  tooltip: 'Actualizar biblioteca',
+                  icon: Icons.refresh_rounded,
+                  onPressed: onRefresh,
+                ),
+                const SizedBox(width: 8),
+                GritButton(
+                  tooltip: 'Añadir juego',
+                  icon: Icons.add_rounded,
+                  onPressed: onAdd,
+                ),
+                const SizedBox(width: 8),
+                GritButton(
+                  tooltip: 'Modo Big Picture (Start + Back, 1 s)',
+                  icon: Icons.tv_rounded,
+                  onPressed: onBigPicture,
+                ),
+                if (LaunchOptions.isPortable) ...[
+                  const SizedBox(width: 8),
+                  UpdateBadge(
+                    child: GritButton(
+                      tooltip: 'Actualizaciones',
+                      icon: Icons.system_update_alt_rounded,
+                      onPressed: onDownloads,
+                    ),
+                  ),
+                ],
+                const SizedBox(width: 8),
+                GritButton(
+                  tooltip: 'Configuración',
+                  icon: Icons.settings_outlined,
+                  onPressed: onSettings,
+                ),
+              ],
+            );
+            if (compact) {
+              // Ventanas estrechas: marca y acciones arriba, pestañas y
+              // filtros debajo, para que nada se pise.
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const HeaderBrand(),
-                            const SizedBox(height: 2),
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: GrungeTitle(title),
-                            ),
-                          ],
+                      const Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: HeaderBrand(),
                         ),
-                      ),
-                      const SizedBox(width: 14),
-                      HeaderSearch(
-                        compact: compact,
-                        controller: searchController,
-                        focusNode: searchFocus,
-                        hasQuery: hasQuery,
-                        onChanged: onSearchChanged,
-                        onSubmitted: onSearchSubmitted,
-                        onKeyboard: onKeyboard,
-                        onClear: onClearSearch,
                       ),
                       const SizedBox(width: 12),
-                      GritButton(
-                        tooltip: 'Actualizar biblioteca',
-                        icon: Icons.refresh_rounded,
-                        onPressed: onRefresh,
-                      ),
-                      const SizedBox(width: 8),
-                      GritButton(
-                        tooltip: 'Añadir juego',
-                        icon: Icons.add_rounded,
-                        onPressed: onAdd,
-                      ),
-                      const SizedBox(width: 8),
-                      GritButton(
-                        tooltip: 'Modo Big Picture (Start + Back, 1 s)',
-                        icon: Icons.tv_rounded,
-                        onPressed: onBigPicture,
-                      ),
-                      const SizedBox(width: 8),
-                      if (LaunchOptions.isPortable)
-                        GritButton(
-                          tooltip: 'Gestor de descargas',
-                          icon: Icons.download_for_offline_outlined,
-                          onPressed: onDownloads,
-                        ),
-                      if (LaunchOptions.isPortable) const SizedBox(width: 8),
-                      GritButton(
-                        tooltip: 'Configuración',
-                        icon: Icons.settings_outlined,
-                        onPressed: onSettings,
-                      ),
+                      actions,
                     ],
                   ),
-                ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  height: 40,
-                  child: Row(
+                  const SizedBox(height: 8),
+                  Row(
                     children: [
-                      Expanded(
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          clipBehavior: Clip.none,
-                          child: Row(
-                            children: [
-                              for (var i = 0; i < lakraTabLabels.length; i++)
-                                HeaderTab(
-                                  label: lakraTabLabels[i],
-                                  selected: i == tab,
-                                  onTap: () => onTab(i),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
+                      Expanded(child: tabs),
                       if (tab != 2) ...[
-                        if (!compact) ...[
-                          Text(
-                            summary,
-                            style: const TextStyle(
-                              fontFamily: LakraFonts.label,
-                              fontWeight: FontWeight.w800,
-                              fontSize: LakraText.caption,
-                              color: HeaderStyle.accent,
-                              letterSpacing: 1,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                        ],
-                        if (compact)
-                          GritButton(
-                            tooltip: genreLabel,
-                            icon: Icons.sell_outlined,
-                            onPressed: onGenre,
-                            size: 34,
-                          )
-                        else
-                          GritButton(
-                            tooltip: 'Filtrar por género',
-                            label: genreLabel.toUpperCase(),
-                            onPressed: onGenre,
-                            size: 34,
-                          ),
-                        const SizedBox(width: 8),
+                        GritButton(
+                          tooltip: genreLabel,
+                          icon: Icons.sell_outlined,
+                          onPressed: onGenre,
+                          size: 34,
+                        ),
+                        const SizedBox(width: 6),
                         GritButton(
                           tooltip: 'Vista de cuadrícula',
-                          icon: Icons.dashboard_rounded,
+                          icon: Icons.grid_view_rounded,
                           selected: viewMode == GameViewMode.grid,
                           onPressed: () => onViewMode(GameViewMode.grid),
                           size: 34,
@@ -219,6 +203,143 @@ class WallHeader extends StatelessWidget {
                       ],
                     ],
                   ),
+                ],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const HeaderBrand(),
+                      const SizedBox(height: 6),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        clipBehavior: Clip.none,
+                        child: Row(
+                          children: [
+                            for (var i = 0; i < lakraTabLabels.length; i++)
+                              HeaderTab(
+                                label: lakraTabLabels[i],
+                                selected: i == tab,
+                                fontSize: tabSize,
+                                onTap: () => onTab(i),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        HeaderSearch(
+                          compact: compact,
+                          controller: searchController,
+                          focusNode: searchFocus,
+                          hasQuery: hasQuery,
+                          onChanged: onSearchChanged,
+                          onSubmitted: onSearchSubmitted,
+                          onKeyboard: onKeyboard,
+                          onClear: onClearSearch,
+                        ),
+                        const SizedBox(width: 14),
+                        GritButton(
+                          tooltip: 'Actualizar biblioteca',
+                          icon: Icons.refresh_rounded,
+                          onPressed: onRefresh,
+                        ),
+                        const SizedBox(width: 8),
+                        GritButton(
+                          tooltip: 'Añadir juego',
+                          icon: Icons.add_rounded,
+                          onPressed: onAdd,
+                        ),
+                        const SizedBox(width: 8),
+                        GritButton(
+                          tooltip: 'Modo Big Picture (Start + Back, 1 s)',
+                          icon: Icons.tv_rounded,
+                          onPressed: onBigPicture,
+                        ),
+                        if (LaunchOptions.isPortable) ...[
+                          const SizedBox(width: 8),
+                          UpdateBadge(
+                            child: GritButton(
+                              tooltip: 'Actualizaciones',
+                              icon: Icons.system_update_alt_rounded,
+                              onPressed: onDownloads,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(width: 8),
+                        GritButton(
+                          tooltip: 'Configuración',
+                          icon: Icons.settings_outlined,
+                          onPressed: onSettings,
+                        ),
+                      ],
+                    ),
+                    if (tab != 2) ...[
+                      const SizedBox(height: 10),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (!compact) ...[
+                            Text(
+                              summary,
+                              style: TextStyle(
+                                fontFamily: LakraFonts.label,
+                                fontWeight: FontWeight.w700,
+                                fontSize: LakraText.caption,
+                                color: HeaderStyle.muted,
+                                letterSpacing: 1.6,
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                          ],
+                          if (compact)
+                            GritButton(
+                              tooltip: genreLabel,
+                              icon: Icons.sell_outlined,
+                              onPressed: onGenre,
+                              size: 34,
+                            )
+                          else
+                            GritButton(
+                              tooltip: 'Filtrar por género',
+                              label: genreLabel.toUpperCase(),
+                              onPressed: onGenre,
+                              size: 34,
+                            ),
+                          const SizedBox(width: 8),
+                          GritButton(
+                            tooltip: 'Vista de cuadrícula',
+                            icon: Icons.grid_view_rounded,
+                            selected: viewMode == GameViewMode.grid,
+                            onPressed: () => onViewMode(GameViewMode.grid),
+                            size: 34,
+                          ),
+                          const SizedBox(width: 6),
+                          GritButton(
+                            tooltip: 'Vista de lista',
+                            icon: Icons.view_list_rounded,
+                            selected: viewMode == GameViewMode.list,
+                            onPressed: () => onViewMode(GameViewMode.list),
+                            size: 34,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
                 ),
               ],
             );

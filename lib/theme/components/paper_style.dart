@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 
 import 'package:lakra_launcher/theme/palette.dart';
 
-/// Hojas de papel y cinta adhesiva.
+/// Hojas de papel y cinta (diálogos y notas).
 abstract final class PaperStyle {
-  static const sheet = LakraColors.paper;
-  static const stain = Color(0xFF9A7B3F); // manchas
-  static const grain = LakraColors.ink; // motas, dobleces y viñeta
+  static Color get sheet => LakraColors.surfaceLift;
+  static Color get stain => LakraColors.line; // manchas
+  static Color get grain => LakraColors.onFg; // motas y viñeta
 
-  static const tape = LakraColors.tape;
-  static const tapeEdge = LakraColors.ink;
-  static const tapeShine = LakraColors.white;
+  static Color get tape => LakraColors.surfaceLift;
+  static Color get tapeEdge => LakraColors.onFg;
+  static Color get tapeShine => LakraColors.white;
 }

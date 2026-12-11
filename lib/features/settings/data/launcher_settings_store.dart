@@ -5,29 +5,26 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:lakra_launcher/features/settings/models/launcher_settings.dart';
 import 'package:lakra_launcher/shared/utils/image_files.dart';
-import 'package:lakra_launcher/theme/accent_colors.dart';
+import 'package:lakra_launcher/theme/palette.dart';
 
 /// Lee y guarda los ajustes, y copia la imagen de fondo.
 class LauncherSettingsStore {
-  static const _accentKey = 'settings_accent_index';
+  static const _themeColorKey = 'settings_theme_color';
   static const _backgroundKey = 'settings_background_path';
   static const _viewModeKey = 'settings_view_mode';
   static const _fullScreenKey = 'settings_full_screen';
   static const _reduceMotionKey = 'settings_reduce_motion';
+  static const _introOnHotkeyKey = 'settings_intro_on_hotkey';
 
   Future<LauncherSettings> load() async {
     final preferences = await SharedPreferences.getInstance();
-    final storedAccent = preferences.getInt(_accentKey) ?? 0;
-    final accentIndex =
-        storedAccent >= 0 && storedAccent < launcherAccentOptions.length
-        ? storedAccent
-        : 0;
     final storedView = preferences.getString(_viewModeKey);
     final backgroundPath = preferences.getString(_backgroundKey);
 
     return LauncherSettings(
       reduceMotion: preferences.getBool(_reduceMotionKey) ?? false,
-      accentIndex: accentIndex,
+      introOnHotkey: preferences.getBool(_introOnHotkeyKey) ?? false,
+      themeColor: LakraColors.fromStored(preferences.getInt(_themeColorKey)),
       backgroundPath:
           backgroundPath != null && await File(backgroundPath).exists()
           ? backgroundPath
@@ -41,7 +38,10 @@ class LauncherSettingsStore {
 
   Future<void> save(LauncherSettings settings) async {
     final preferences = await SharedPreferences.getInstance();
-    await preferences.setInt(_accentKey, settings.accentIndex);
+    await preferences.setInt(_themeColorKey, settings.themeColor.toARGB32());
+    // Ajustes de color retirados: acento antiguo y modo día/noche.
+    await preferences.remove('settings_accent_index');
+    await preferences.remove('settings_theme_mode');
     await preferences.setString(_viewModeKey, settings.viewMode.name);
     await preferences.setBool(_fullScreenKey, settings.fullScreen);
     // Se borran los ajustes retirados: murales, vídeo de introducción y el
@@ -51,6 +51,7 @@ class LauncherSettingsStore {
     await preferences.remove('settings_play_intro_video');
     await preferences.remove('settings_custom_intro_video_path');
     await preferences.setBool(_reduceMotionKey, settings.reduceMotion);
+    await preferences.setBool(_introOnHotkeyKey, settings.introOnHotkey);
     if (settings.backgroundPath == null) {
       await preferences.remove(_backgroundKey);
     } else {

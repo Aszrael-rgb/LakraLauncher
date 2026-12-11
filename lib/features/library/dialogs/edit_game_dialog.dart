@@ -113,7 +113,7 @@ class _EditGameDialogState extends State<EditGameDialog> {
               ],
             ),
             if (_game.platform == GamePlatform.steam)
-              const Align(
+              Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
                   'Steam carga automáticamente su portada cuando está disponible.',

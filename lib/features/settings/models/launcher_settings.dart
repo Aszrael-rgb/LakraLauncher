@@ -1,45 +1,57 @@
-import 'dart:ui';
+import 'package:flutter/painting.dart';
 
-import 'package:lakra_launcher/theme/accent_colors.dart';
+import 'package:lakra_launcher/theme/palette.dart';
 
 enum GameViewMode { grid, list }
 
 /// Ajustes elegidos por el usuario.
 class LauncherSettings {
   const LauncherSettings({
-    this.accentIndex = 0,
+    this.themeColor = LakraColors.defaultTint,
     this.backgroundPath,
     this.viewMode = GameViewMode.grid,
     this.fullScreen = false,
     this.reduceMotion = false,
+    this.introOnHotkey = false,
   });
 
   static const defaults = LauncherSettings();
 
-  final int accentIndex;
+  /// Color de la mascota elegida (uno de [LauncherColor]): acento de botones,
+  /// bordes y selección, y la mascota que asoma por la esquina.
+  final Color themeColor;
   final String? backgroundPath;
   final GameViewMode viewMode;
   final bool fullScreen;
   final bool reduceMotion;
 
-  Color get accentColor => launcherAccentOptions[accentIndex].color;
+  /// Ver la intro cada vez que el atajo global trae el launcher.
+  final bool introOnHotkey;
+
+  /// Color de los marcos de selección: el de la mascota.
+  Color get accentColor => LakraColors.accent;
+
+  /// La mascota del color elegido.
+  LauncherColor get mascot => LauncherColor.from(themeColor);
 
   LauncherSettings copyWith({
-    int? accentIndex,
+    Color? themeColor,
     String? backgroundPath,
     bool clearBackground = false,
     GameViewMode? viewMode,
     bool? fullScreen,
     bool? reduceMotion,
+    bool? introOnHotkey,
   }) {
     return LauncherSettings(
-      accentIndex: accentIndex ?? this.accentIndex,
+      themeColor: themeColor ?? this.themeColor,
       backgroundPath: clearBackground
           ? null
           : backgroundPath ?? this.backgroundPath,
       viewMode: viewMode ?? this.viewMode,
       fullScreen: fullScreen ?? this.fullScreen,
       reduceMotion: reduceMotion ?? this.reduceMotion,
+      introOnHotkey: introOnHotkey ?? this.introOnHotkey,
     );
   }
 }

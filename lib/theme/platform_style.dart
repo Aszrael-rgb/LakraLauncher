@@ -1,19 +1,16 @@
 import 'package:flutter/material.dart';
 
 import 'package:lakra_launcher/features/library/models/game_platform.dart';
+import 'package:lakra_launcher/theme/palette.dart';
 
 /// Color e icono de cada plataforma de juegos.
 extension GamePlatformStyle on GamePlatform {
-  Color get color => switch (this) {
-    GamePlatform.steam => const Color(0xFF2A475E),
-    GamePlatform.epic => const Color(0xFF5B4B9A),
-    GamePlatform.ea => const Color(0xFFD03A2F),
-    GamePlatform.gog => const Color(0xFF8E2F8A),
-    GamePlatform.battleNet => const Color(0xFF1B6FC2),
-    GamePlatform.rockstar => const Color(0xFFB8860B),
-    GamePlatform.custom => const Color(0xFF8A4B14),
-    GamePlatform.emulator => const Color(0xFF14776A),
-  };
+  /// Cada plataforma tiene su tono de gris (de oscuro a claro), no un color.
+  Color get color => Color.lerp(
+    LakraColors.fgDim,
+    LakraColors.fg,
+    (index + 1) / (GamePlatform.values.length + 1),
+  )!;
 
   IconData get icon => switch (this) {
     GamePlatform.steam => Icons.circle,

@@ -13,12 +13,13 @@ class DetailHeading extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Container(width: 22, height: 4, color: GameDetailStyle.headingBar),
+      Container(width: 22, height: 3, color: GameDetailStyle.headingBar),
       const SizedBox(width: 8),
       Text(
         text,
-        style: const TextStyle(
+        style: TextStyle(
           fontFamily: LakraFonts.poster,
+          fontWeight: FontWeight.w900,
           fontSize: 17,
           letterSpacing: 1.5,
           color: GameDetailStyle.heading,

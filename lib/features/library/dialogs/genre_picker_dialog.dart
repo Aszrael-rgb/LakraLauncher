@@ -164,7 +164,7 @@ class _GenrePickerDialogState extends ConsumerState<_GenrePickerDialog> {
               const SizedBox(height: 8),
               Expanded(
                 child: matches.isEmpty
-                    ? const Center(
+                    ? Center(
                         child: Text(
                           'No hay géneros que coincidan.',
                           style: TextStyle(color: DialogStyle.hint),
@@ -232,11 +232,7 @@ class _GenrePickerDialogState extends ConsumerState<_GenrePickerDialog> {
       ),
       title: Text(tag == 'All' ? 'Todos los géneros' : tag),
       trailing: selected
-          ? const Icon(
-              Icons.check_rounded,
-              size: 18,
-              color: DialogStyle.highlight,
-            )
+          ? Icon(Icons.check_rounded, size: 18, color: DialogStyle.highlight)
           : null,
       onTap: () => _choose(tag),
     );
